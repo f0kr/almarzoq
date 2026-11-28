@@ -5,12 +5,14 @@ import StarterKit from "@tiptap/starter-kit"
 import Image from "@tiptap/extension-image"
 import TextAlign from "@tiptap/extension-text-align"
 import { CharacterCount, Placeholder } from "@tiptap/extensions"
+import { Figure } from "@/components/journal/FigureExtension"
 import {
   AlignCenter,
   AlignJustify,
   AlignLeft,
   AlignRight,
   Bold,
+  Captions,
   Heading2,
   Heading3,
   ImagePlus,
@@ -52,7 +54,8 @@ export function ArticleEditor({ value, onChange, disabled }: ArticleEditorProps)
       const uploaded = res?.[0]
       setIsUploading(false)
       if (!uploaded) return
-      editor?.chain().focus().setImage({ src: uploaded.ufsUrl, alt: "" }).run()
+      // New images arrive as captioned figures, cursor in the caption.
+      editor?.chain().focus().insertFigure({ src: uploaded.ufsUrl }).run()
     },
     onUploadError: (error) => {
       setIsUploading(false)
@@ -70,9 +73,15 @@ export function ArticleEditor({ value, onChange, disabled }: ArticleEditorProps)
         heading: { levels: [2, 3] },
         link: { openOnClick: false, HTMLAttributes: { rel: "noopener noreferrer nofollow" } },
       }),
+      // Still registered so articles written before captions existed load
+      // their bare <img> tags unchanged.
       Image.configure({ HTMLAttributes: { class: "rounded-xl" } }),
+      Figure,
       TextAlign.configure({ types: ["heading", "paragraph"] }),
-      Placeholder.configure({ placeholder: "اكتب مقالك هنا…" }),
+      // showOnlyCurrent: false so every empty caption gets `is-empty`, which
+      // the caption placeholder in globals.css keys off. The body placeholder
+      // is unaffected: its CSS only matches the first node of an empty editor.
+      Placeholder.configure({ placeholder: "اكتب مقالك هنا…", showOnlyCurrent: false }),
       CharacterCount,
     ],
     content: value,
@@ -130,7 +139,12 @@ export function ArticleEditor({ value, onChange, disabled }: ArticleEditorProps)
   const words = editor.storage.characterCount.words()
 
   return (
-    <div className="rounded-2xl border border-beige bg-card overflow-hidden">
+    <div
+      className="rounded-2xl border border-beige bg-card overflow-hidden"
+      // Read by the empty-caption placeholder in globals.css. CSS `content`
+      // needs a quoted string, hence JSON.stringify.
+      style={{ ["--caption-placeholder" as string]: JSON.stringify(tx.captionPlaceholder) }}
+    >
       {/* Toolbar stays LTR: these are tools, not content. */}
       <div className="flex flex-wrap items-center gap-1 border-b border-beige bg-paper px-2 py-2">
         <ToolButton
@@ -217,6 +231,17 @@ export function ArticleEditor({ value, onChange, disabled }: ArticleEditorProps)
             <ImagePlus className="h-4 w-4" />
           )}
         </ToolButton>
+        {/* Only for images inserted before captions existed — new ones are
+            figures from the start. */}
+        {editor.isActive("image") && (
+          <ToolButton
+            onClick={() => editor.chain().focus().imageToFigure().run()}
+            active={false}
+            label={tx.addCaption}
+          >
+            <Captions className="h-4 w-4" />
+          </ToolButton>
+        )}
 
         <Divider />
 
@@ -285,7 +310,7 @@ export function ArticleEditor({ value, onChange, disabled }: ArticleEditorProps)
       <EditorContent editor={editor} />
 
       <div className="border-t border-beige bg-paper px-4 py-2 text-xs text-muted-foreground">
-        {words} {words === 1 ? "word" : "words"}
+        {tx.words(words)}
       </div>
     </div>
   )

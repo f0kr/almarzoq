@@ -7,6 +7,7 @@ import { SearchInput } from "@/components/SearchInput";
 import { Hero } from "@/components/Hero";
 import { Suspense } from "react";
 import { getI18n } from "@/lib/i18n/server";
+import { HeroPaths } from "@/components/HeroPaths";
 
 interface SearchPageProps {
   searchParams: Promise<{
@@ -45,6 +46,7 @@ export default async function SearchPage({
           <p className="text-sm text-grey">
             {t.home.welcomeLede}
           </p>
+          <HeroPaths className="mt-6" />
         </div>
       )}
       <div className="px-6 pt-6 md:hidden md:mb-0 block">

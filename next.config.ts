@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // HarfBuzz's WebAssembly build finds its .wasm via import.meta.url; loading
+  // the package from node_modules (instead of bundling it) keeps that path
+  // valid, and the include ships the .wasm with the story-card function.
+  serverExternalPackages: ["harfbuzzjs"],
+  outputFileTracingIncludes: {
+    "/api/og/journal/[slug]": ["./node_modules/harfbuzzjs/dist/harfbuzz.wasm", "./assets/fonts/**"],
+  },
   devIndicators: {
   position: "bottom-right",
   },
