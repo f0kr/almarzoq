@@ -1,0 +1,64 @@
+"use client";
+
+import { createContext, useCallback, useContext, useMemo, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  LOCALE_COOKIE,
+  LOCALE_COOKIE_MAX_AGE,
+  dirOf,
+  type Locale,
+} from "@/lib/i18n/config";
+import { dictionaries, type Dictionary } from "@/lib/i18n/dictionaries";
+
+type I18nContextValue = {
+  locale: Locale;
+  dir: "rtl" | "ltr";
+  t: Dictionary;
+  setLocale: (locale: Locale) => void;
+  isSwitching: boolean;
+};
+
+const I18nContext = createContext<I18nContextValue | null>(null);
+
+/**
+ * The server decides the locale (cookie → Accept-Language) and passes it in;
+ * both dictionaries ship to the client so plural/interpolation helpers —
+ * which are functions and can't cross the server/client boundary — work in
+ * client components too.
+ */
+export function I18nProvider({
+  locale,
+  children,
+}: {
+  locale: Locale;
+  children: React.ReactNode;
+}) {
+  const router = useRouter();
+  const [isSwitching, startTransition] = useTransition();
+
+  const setLocale = useCallback(
+    (next: Locale) => {
+      if (next === locale) return;
+      document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
+      // Flip direction immediately so the layout doesn't sit mirrored-wrong
+      // while the server re-renders the page in the new language.
+      document.documentElement.lang = next;
+      document.documentElement.dir = dirOf(next);
+      startTransition(() => router.refresh());
+    },
+    [locale, router]
+  );
+
+  const value = useMemo(
+    () => ({ locale, dir: dirOf(locale), t: dictionaries[locale], setLocale, isSwitching }),
+    [locale, setLocale, isSwitching]
+  );
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+export function useI18n() {
+  const ctx = useContext(I18nContext);
+  if (!ctx) throw new Error("useI18n must be used inside <I18nProvider>");
+  return ctx;
+}

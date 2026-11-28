@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
 import { db } from "@/lib/db";
+import { getI18n } from "@/lib/i18n/server";
 import { auth } from "@/lib/auth";
 
 const profileSchema = z.object({
@@ -18,6 +19,7 @@ const profileSchema = z.object({
 });
 
 export async function PATCH(req: Request) {
+    const { t } = await getI18n();
     try {
         const { userId } = await auth();
         if (!userId) {
@@ -40,7 +42,7 @@ export async function PATCH(req: Request) {
             const age = (Date.now() - dob.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
             if (age < 0 || age > 120) {
                 return NextResponse.json(
-                    { message: "Enter a valid date of birth" },
+                    { message: t.profile.apiDobInvalid },
                     { status: 400 }
                 );
             }

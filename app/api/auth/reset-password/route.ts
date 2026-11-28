@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getI18n } from "@/lib/i18n/server";
 import { db } from "@/lib/db";
 import {
   hashPassword,
@@ -15,6 +16,7 @@ const schema = z.object({
 });
 
 export async function POST(req: Request) {
+  const { t } = await getI18n();
   try {
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) {
@@ -30,7 +32,7 @@ export async function POST(req: Request) {
     );
     if (!userId) {
       return NextResponse.json(
-        { error: "This reset link is invalid or has expired." },
+        { error: t.auth.resetInvalid },
         { status: 400 }
       );
     }

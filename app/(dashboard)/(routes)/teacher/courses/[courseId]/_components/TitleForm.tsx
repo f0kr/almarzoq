@@ -11,6 +11,8 @@ import { Pencil } from 'lucide-react'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { useRouter } from 'next/navigation'
+import { useI18n } from "@/components/providers/I18nProvider"
+import { i18nMessage } from "@/lib/i18n/config"
 
 interface TitleFormProps {
     initialData: {
@@ -21,7 +23,7 @@ interface TitleFormProps {
 
 const formSchema = z.object({
     title: z.string().min(1, {
-        message: 'Title is required',
+        message: i18nMessage('teacher.titleRequired'),
     })
 })
 
@@ -38,6 +40,7 @@ export default function TitleForm({
     }
 
     const router = useRouter()
+    const { t } = useI18n()
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -49,12 +52,12 @@ export default function TitleForm({
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         try{
             await axios.patch(`/api/courses/${courseId}`, values)
-            toast.success('Course title updated.')
+            toast.success(t.teacher.courseUpdated)
             toggleEditing()
             router.refresh()
             
         }catch (error) {
-            toast.error('Something went wrong.')
+            toast.error(t.common.somethingWentWrong)
             console.log(error)
         }
     }
@@ -62,17 +65,17 @@ export default function TitleForm({
     return(
         <div className='mt-6 border border-beige bg-card rounded-2xl p-4'>
             <div className='font-medium flex items-center justify-between'>
-              Course Title
+              {t.teacher.courseTitle}
               <Button
               onClick={toggleEditing}
               variant="ghost">
                 {isEditing && (
-                    <>Cancel</>
+                    <>{t.common.cancel}</>
                 )}
                 {!isEditing && (
                     <>
-                    <Pencil className='h-4 w-4 mr-2'/>
-                    Edit title
+                    <Pencil className='h-4 w-4 me-2'/>
+                    {t.teacher.editTitle}
                     </>
                 )}
               </Button>
@@ -89,13 +92,13 @@ export default function TitleForm({
                         render={({field}) => (
                             <FormItem>
                                 <FormControl>
-                                    <Input disabled={isSubmitting} placeholder='Course title' {...field}/>
+                                    <Input disabled={isSubmitting} placeholder={t.teacher.courseTitle} {...field}/>
                                 </FormControl>
                                 <FormMessage/>
                             </FormItem>
                         )}/>
                            <div className='flex items-center gap-x-2'>
-                           <Button disabled={!isValid || isSubmitting} type='submit'>Save</Button>
+                           <Button disabled={!isValid || isSubmitting} type='submit'>{t.common.save}</Button>
                            </div>
                     </form>
                 </Form>

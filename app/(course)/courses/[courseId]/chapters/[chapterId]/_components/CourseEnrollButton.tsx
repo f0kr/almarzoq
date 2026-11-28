@@ -5,6 +5,7 @@ import { formatPrice } from "@/lib/format"
 import axios from "axios"
 import { useState } from "react"
 import toast from "react-hot-toast"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface CourseEnrollButtonProps {
     price: number
@@ -16,6 +17,7 @@ price,
 courseId
 }: CourseEnrollButtonProps)=> {
     const [isLoading, setIsLoading] = useState(false)
+    const { t, locale } = useI18n()
 
     const onClick = async ()=> {
         try{
@@ -24,7 +26,7 @@ courseId
 
             window.location.assign(response.data.url)
         }catch (error) {
-            toast.error("Something went wrong")
+            toast.error(t.common.somethingWentWrong)
         }finally {
             setIsLoading(false)
         }
@@ -36,7 +38,7 @@ courseId
         size="sm"
         className="w-full md:w-auto"
         >
-            Enroll for {formatPrice(price)}
+            {t.course.enrollFor(formatPrice(price, locale))}
         </Button>
     )
 }

@@ -2,12 +2,14 @@ import { redirect } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { isTeacher } from "@/lib/teacher"
+import { getI18n } from "@/lib/i18n/server"
 import { DataTable } from "../../categories/_components/DataTable"
 import { columns, type JournalCategoryRow } from "./_components/Columns"
 import JournalCategoryForm from "./_components/JournalCategoryForm"
 
 const JournalCategoriesPage = async () => {
   const { userId } = await auth()
+  const { t } = await getI18n()
 
   if (!userId || !isTeacher(userId)) return redirect("/")
 
@@ -25,10 +27,10 @@ const JournalCategoriesPage = async () => {
     <div className="p-6 space-y-6">
       <div>
         <h1 className="font-serif font-semibold text-2xl md:text-[28px]">
-          Journal categories
+          {t.nav.journalCategories}
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          The list writers choose from when they submit an article.
+          {t.teacher.journalCatsLede}
         </p>
       </div>
 

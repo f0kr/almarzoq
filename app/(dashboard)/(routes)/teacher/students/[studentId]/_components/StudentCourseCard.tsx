@@ -7,6 +7,7 @@ import toast from "react-hot-toast"
 import axios from "axios"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface CourseCardProps {
 id: string
@@ -26,10 +27,11 @@ export const StudentCourseCard = ({
     masters,
     studentId
 }: CourseCardProps)=>{
-    const masterLabel = masters?.length ? masters.join(", ") : "Unknown master"
     
     const [isLoading, setIsLoading] = useState(false)
     const router = useRouter()
+    const { t, locale } = useI18n()
+    const masterLabel = masters?.length ? masters.join(t.common.listSeparator) : t.courseCard.unknownMaster
     const onSubmit = async ()=> {
       try{
         setIsLoading(true)
@@ -37,11 +39,11 @@ export const StudentCourseCard = ({
           studentId,
           courseId: id
         })
-        toast.success("Student added.")
+        toast.success(t.teacher.studentAdded)
         router.push(`/teacher/students/${studentId}/${id}/group`)
       }catch(error){
         console.log(error)
-        toast.error("something went wrong")
+        toast.error(t.common.somethingWentWrong)
       }finally{
         setIsLoading(false)
       }
@@ -71,11 +73,11 @@ export const StudentCourseCard = ({
                   {
                     price === 0 ? (
                         <span className="inline-block w-fit px-3 py-1 text-xs font-semibold bg-sage text-sage-pale rounded-full">
-                            Free
+                            {t.common.free}
                         </span>
                     ) : (
                         <p className="text-md md:text-sm font-medium text-foreground">
-                            {formatPrice(price)}
+                            {formatPrice(price, locale)}
                         </p>
                     )
                   }

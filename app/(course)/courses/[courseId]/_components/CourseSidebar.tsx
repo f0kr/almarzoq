@@ -8,6 +8,8 @@ import { ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
+import { useI18n } from "@/components/providers/I18nProvider"
+import { langAttrs } from "@/lib/lang"
 
 interface CourseSidebarProps {
   course: Course & {
@@ -32,6 +34,7 @@ export default function CourseSidebar({
 }: CourseSidebarProps) {
 
   const pathname = usePathname()
+  const { t } = useI18n()
   const chapterId = pathname?.split("/").pop()
 
   const [openLectureId, setOpenLectureId] = useState<string | null>(null)
@@ -49,7 +52,7 @@ export default function CourseSidebar({
   return (
     <div className={cn("rounded-2xl border border-border bg-card overflow-hidden", className)}>
       <div className="px-5 py-[22px] flex flex-col gap-3.5 border-b border-border">
-        <h1 className="font-serif font-semibold text-[19px] leading-tight">{course.title}</h1>
+        <h1 {...langAttrs(course.title)} className="font-serif font-semibold text-[19px] leading-tight">{course.title}</h1>
         {course.price === 0 && (
           <CourseProgress
             variant='success'
@@ -84,16 +87,16 @@ export default function CourseSidebar({
               <Accordion.Header>
                 <Accordion.Trigger
                   className={cn(
-                    "w-full flex justify-between items-center gap-2 px-3.5 py-3 text-sm font-semibold text-left bg-paper hover:bg-paper transition",
+                    "w-full flex justify-between items-center gap-2 px-3.5 py-3 text-sm font-semibold text-start bg-paper hover:bg-paper transition",
                     "data-[state=open]:bg-clay-tint data-[state=open]:text-clay",
                     "[&[data-state=open]>svg]:rotate-180"
                   )}
                 >
                   <span className="flex items-center gap-2">
-                    <span>{lecture.title}</span>
+                    <span {...langAttrs(lecture.title)}>{lecture.title}</span>
                     {freeCount > 0 && (
                       <span className="shrink-0 rounded-full bg-clay px-2 py-0.5 text-[11px] font-semibold text-cream">
-                        {freeCount} free
+                        {t.player.freeInLecture(freeCount)}
                       </span>
                     )}
                   </span>
@@ -123,7 +126,7 @@ export default function CourseSidebar({
                     ))
                   ) : (
                     <p className="text-sm text-muted-foreground italic px-2">
-                      No chapters yet
+                      {t.player.noChaptersYet}
                     </p>
                   )}
                 </div>

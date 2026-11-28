@@ -1,5 +1,6 @@
 "use client"
 
+import { useI18n } from "@/components/providers/I18nProvider"
 import{
     AlertDialog,
     AlertDialogAction,
@@ -21,6 +22,7 @@ export const ConfirmModal = ({
     children,
     onConfirm
 }: ConfirmModalProps) => {
+    const { t } = useI18n()
     return (
         <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -28,15 +30,15 @@ export const ConfirmModal = ({
             </AlertDialogTrigger>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogTitle>{t.common.areYouSure}</AlertDialogTitle>
                     <AlertDialogDescription>
-                        This action cannot be undone.
+                        {t.common.cannotUndo}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
                     <AlertDialogAction onClick={onConfirm}>
-                        Confirm
+                        {t.common.confirm}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

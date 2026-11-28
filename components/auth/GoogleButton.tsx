@@ -1,5 +1,7 @@
 "use client";
 
+import { useI18n } from "@/components/providers/I18nProvider";
+
 const GoogleIcon = () => (
   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
     <path
@@ -22,6 +24,7 @@ const GoogleIcon = () => (
 );
 
 export function GoogleButton({ redirectUrl }: { redirectUrl?: string }) {
+  const { t } = useI18n();
   const href = `/api/auth/google${
     redirectUrl ? `?redirect_url=${encodeURIComponent(redirectUrl)}` : ""
   }`;
@@ -32,7 +35,7 @@ export function GoogleButton({ redirectUrl }: { redirectUrl?: string }) {
       className="flex w-full items-center justify-center gap-3 rounded-full border border-border bg-card px-6 py-2.5 text-sm font-semibold text-ink shadow-sm transition hover:bg-paper"
     >
       <GoogleIcon />
-      Continue with Google
+      {t.auth.continueGoogle}
     </a>
   );
 }

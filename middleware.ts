@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
+import {
+  LOCALE_COOKIE,
+  LOCALE_COOKIE_MAX_AGE,
+  isLocale,
+  matchLocale,
+} from "@/lib/i18n/config";
 
 // Same public routes as the previous clerkMiddleware, plus the new
 // auth pages/endpoints.
@@ -64,7 +70,28 @@ async function getSessionToken(req: NextRequest) {
   return null;
 }
 
+/**
+ * First visit: remember the browser/device language as the visitor's
+ * locale. Once the cookie exists it's never overwritten here — only the
+ * En/Ar switch changes it, so an explicit choice survives a browser whose
+ * language says otherwise. API calls don't need it.
+ */
+function persistLocale(req: NextRequest, res: NextResponse) {
+  if (req.nextUrl.pathname.startsWith("/api")) return res;
+  if (isLocale(req.cookies.get(LOCALE_COOKIE)?.value)) return res;
+  res.cookies.set(LOCALE_COOKIE, matchLocale(req.headers.get("accept-language")), {
+    path: "/",
+    maxAge: LOCALE_COOKIE_MAX_AGE,
+    sameSite: "lax",
+  });
+  return res;
+}
+
 export default async function middleware(req: NextRequest) {
+  return persistLocale(req, await gate(req));
+}
+
+async function gate(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   if (isPublicRoute(pathname)) {

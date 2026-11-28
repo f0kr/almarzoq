@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { detectLang, langAttrs } from "@/lib/lang"
+import { getI18n } from "@/lib/i18n/server"
 
 const iconForLink = (url: string) => {
   const lower = url.toLowerCase()
@@ -46,6 +47,7 @@ export async function generateMetadata({
   params: Promise<{ masterId: string }>
 }>): Promise<Metadata> {
   const { masterId } = await params
+  const { t } = await getI18n()
 
   const master = await db.teacher.findUnique({
     where: { id: masterId },
@@ -53,7 +55,7 @@ export async function generateMetadata({
   })
 
   if (!master) {
-    return { title: "Master not found", robots: { index: false, follow: false } }
+    return { title: t.masterProfile.notFound, robots: { index: false, follow: false } }
   }
 
   const bio = plainText(master.bio)
@@ -61,7 +63,7 @@ export async function generateMetadata({
     ? bio.length > 155
       ? `${bio.slice(0, 155).trim()}...`
       : bio
-    : `${master.name}${master.title ? `, ${master.title}` : ""} teaches at Almrzoq Academy. Explore their courses in drawing, painting and digital art.`
+    : t.masterProfile.metaFallback(master.name, master.title)
 
   const title = master.title ? `${master.name} — ${master.title}` : master.name
 
@@ -93,6 +95,7 @@ export default async function MasterProfilePage({
   params: Promise<{ masterId: string }>
 }>) {
   const { masterId } = await params
+  const { t, locale } = await getI18n()
 
 const master = await db.teacher.findUnique({
   where: { id: masterId },
@@ -110,12 +113,12 @@ const master = await db.teacher.findUnique({
     return (
       <div className="p-6">
         <Link href="/masters" className="mb-6 flex items-center text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Masters
+          <ArrowLeft className="me-2 h-4 w-4 rtl:rotate-180" />
+          {t.masterProfile.backToMasters}
         </Link>
         <Card className="p-8">
-          <p className="text-lg font-semibold text-foreground">Master not found</p>
-          <p className="mt-2 text-sm text-muted-foreground">The profile you are looking for does not exist.</p>
+          <p className="text-lg font-semibold text-foreground">{t.masterProfile.notFound}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t.masterProfile.notFoundBody}</p>
         </Card>
       </div>
     )
@@ -131,7 +134,7 @@ const master = await db.teacher.findUnique({
 
   const bioHtml =
     (master.bio && master.bio.trim()) ||
-    "<p>This master hasn't added a bio yet.</p>"
+    `<p>${t.masterProfile.noBio}</p>`
 
   const jsonLd = [
     {
@@ -185,16 +188,16 @@ const master = await db.teacher.findUnique({
       />
       <div className="relative mx-auto max-w-5xl px-4 py-10 space-y-8">
         <Link href="/masters" className="flex items-center text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Masters
+          <ArrowLeft className="me-2 h-4 w-4 rtl:rotate-180" />
+          {t.masterProfile.backToMasters}
         </Link>
 
         <Card className="overflow-hidden rounded-[20px] border-border bg-card shadow-sm">
-          <div className="relative h-32 md:h-48 bg-gradient-to-r from-tan via-sage-pale to-paper">
+          <div className="relative h-32 md:h-48 bg-gradient-to-r rtl:bg-gradient-to-l from-tan via-sage-pale to-paper">
             {master.coverUrl && (
               <Image
                 src={master.coverUrl}
-                alt={`${master.name || "Master"} cover`}
+                alt={t.masterProfile.coverAlt(master.name)}
                 fill
                 className="object-cover"
                 sizes="(max-width: 1024px) 100vw, 1024px"
@@ -209,7 +212,7 @@ const master = await db.teacher.findUnique({
                 <div className="relative h-28 w-28 overflow-hidden rounded-2xl border-4 border-white shadow-lg ring-2 ring-primary/20">
                   <Image
                     src={master.profileUrl || "/icons/default-avatar.png"}
-                    alt={master.name || "Master profile"}
+                    alt={master.name || t.masters.profileAlt}
                     fill
                     className="object-cover"
                     sizes="112px"
@@ -219,24 +222,24 @@ const master = await db.teacher.findUnique({
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="category">
-                      Teacher
+                      {t.masters.teacherBadge}
                     </Badge>
                     <Badge variant="clay">
-                      {totalCourses} {totalCourses === 1 ? "Course" : "Courses"}
+                      {t.masters.courseCount(totalCourses)}
                     </Badge>
                     <Badge variant="sage">
-                      {totalStudents} {totalStudents === 1 ? "Student" : "Students"}
+                      {t.masters.studentCount(totalStudents)}
                     </Badge>
                   </div>
                   <h1 {...langAttrs(master.name)} className="text-2xl font-semibold leading-tight text-foreground break-words">{master.name}</h1>
-                  <p {...langAttrs(master.title)} className="text-sm text-muted-foreground">{master.title || "Title coming soon"}</p>
+                  <p {...langAttrs(master.title)} className="text-sm text-muted-foreground">{master.title || t.masters.titleSoon}</p>
                 </div>
               </div>
               {master.socialLinks.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {master.socialLinks.map((link) => {
                     const icon = iconForLink(link)
-                    const label = icon !== "link" ? icon.charAt(0).toUpperCase() + icon.slice(1) : "Website"
+                    const label = icon !== "link" ? icon.charAt(0).toUpperCase() + icon.slice(1) : t.masterProfile.website
                     return (
                       <a
                       key={link}
@@ -259,7 +262,7 @@ const master = await db.teacher.findUnique({
             <div className="mt-8 rounded-xl border border-border bg-paper p-5">
               <div className="flex items-center gap-2 font-serif text-base font-semibold text-foreground">
                 <GraduationCap className="h-4 w-4 text-primary" />
-                About
+                {t.masterProfile.about}
               </div>
               <div
                 lang={detectLang(bioHtml)}
@@ -271,10 +274,10 @@ const master = await db.teacher.findUnique({
             <div className="mt-8">
               <div className="mb-4 flex items-center gap-2 font-serif text-lg font-semibold text-foreground">
                 <BookOpen className="h-5 w-5 text-primary" />
-                Courses by {master.name || "this master"}
+                {t.masterProfile.coursesBy(master.name)}
               </div>
               {master.courses.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No courses published yet.</p>
+                <p className="text-sm text-muted-foreground">{t.masterProfile.noCourses}</p>
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
                   {master.courses.map((course) => (
@@ -287,7 +290,7 @@ const master = await db.teacher.findUnique({
                         {course.imageUrl && (
                           <Image
                             src={course.imageUrl}
-                            alt={course.title || "Course"}
+                            alt={course.title}
                             fill
                             sizes="(max-width:768px) 50vw, 260px"
                             className="object-cover"
@@ -300,7 +303,7 @@ const master = await db.teacher.findUnique({
                           {course.title}
                         </h3>
                         <p className="mt-1 text-sm font-semibold text-primary">
-                          {course.price ? formatPrice(course.price) : "Free"}
+                          {course.price ? formatPrice(course.price, locale) : t.common.free}
                         </p>
                       </div>
                     </Link>
@@ -311,7 +314,7 @@ const master = await db.teacher.findUnique({
 
             {master.socialLinks.length === 0 && (
               <div className="mt-6 rounded-xl border border-dashed border-border bg-muted p-4 text-sm text-muted-foreground">
-                This master hasn&apos;t added social links yet.
+                {t.masterProfile.noSocial}
               </div>
             )}
           </CardContent>

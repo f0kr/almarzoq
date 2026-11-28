@@ -12,6 +12,7 @@ import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import toast from "react-hot-toast"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface CategoryFormProps {
   name: string
@@ -39,6 +40,7 @@ export default function CategoryEdit({
       const [iconUrl, setIconUrl] = useState<string | null>(oldIconUrl)
 
       const router = useRouter()
+      const { t } = useI18n()
 
       const onSubmit = async () => {
         if (categoryName){
@@ -48,10 +50,10 @@ export default function CategoryEdit({
             name: categoryName,
             iconUrl: iconUrl
           })
-          toast.success("Category edited")
+          toast.success(t.teacher.categoryEdited)
           router.refresh()
         } catch (error) {
-          toast.error("Something went wrong.")
+          toast.error(t.common.somethingWentWrong)
           console.log(error)
         }finally {
           setIsLoading(false)
@@ -72,9 +74,9 @@ export default function CategoryEdit({
 
     {/* Header */}
     <div className="flex items-center justify-between px-4 py-3 border-b">
-      <h4 className="text-sm font-medium">Edit Category</h4>
+      <h4 className="text-sm font-medium">{t.teacher.editCategory}</h4>
       <PopoverClose onClick={()=> setOpen(false)} className="text-xs text-muted-foreground hover:text-foreground">
-        Close
+        {t.common.close}
       </PopoverClose>
     </div>
 
@@ -83,7 +85,7 @@ export default function CategoryEdit({
       <Input
         value={categoryName}
         onChange={(e) => setCategoryName(e.target.value)}
-        placeholder="Category name"
+        placeholder={t.teacher.categoryName}
       />
 
       {/* Image section */}
@@ -96,7 +98,7 @@ export default function CategoryEdit({
           ) : (
             <div className="relative aspect-video rounded-md overflow-hidden">
               <Image
-                alt="Category icon"
+                alt={t.teacher.categoryIcon}
                 fill
                 className="object-cover"
                 src={oldIconUrl}
@@ -114,7 +116,7 @@ export default function CategoryEdit({
               }}
             />
             <p className="text-xs text-muted-foreground">
-              16:9 aspect ratio recommended
+              {t.teacher.aspectHint}
             </p>
           </div>
         )}
@@ -127,17 +129,17 @@ export default function CategoryEdit({
         >
           {!isEditing && !oldIconUrl && (
             <>
-              <PlusCircle className="h-4 w-4 mr-2" />
-              Upload image
+              <PlusCircle className="h-4 w-4 me-2" />
+              {t.teacher.uploadImage}
             </>
           )}
           {!isEditing && oldIconUrl && (
             <>
-              <Pencil className="h-4 w-4 mr-2" />
-              Edit image
+              <Pencil className="h-4 w-4 me-2" />
+              {t.teacher.editImage}
             </>
           )}
-          {isEditing && "Cancel"}
+          {isEditing && t.common.cancel}
         </Button>
       </div>
     </div>
@@ -150,7 +152,7 @@ export default function CategoryEdit({
         onClick={onSubmit}
         disabled={isLoading}
       >
-        Save
+        {t.common.save}
       </Button>
     </div>
 

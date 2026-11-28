@@ -20,6 +20,8 @@ import toast from "react-hot-toast"
 import { useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import FileUpload from "@/components/FileUpload"
+import { useI18n } from "@/components/providers/I18nProvider"
+import { useMemo } from "react"
 
 interface CategoryFormProps {
   initialData: {
@@ -28,10 +30,11 @@ interface CategoryFormProps {
   }
 }
 
-const formSchema = z.object({
-  categoryName: z.string().min(2, "Name must be at least 2 characters"),
+const buildSchema = (nameMin: string) => z.object({
+  categoryName: z.string().min(2, nameMin),
   iconUrl: z.string().url().nullable()
 })
+type FormValues = z.infer<ReturnType<typeof buildSchema>>
 
 export default function CategoryForm({
   initialData
@@ -40,8 +43,10 @@ export default function CategoryForm({
   const toggleEditing = () => setIsEditing((prev) => !prev)
 
   const router = useRouter()
+  const { t } = useI18n()
+  const formSchema = useMemo(() => buildSchema(t.profile.nameMin), [t])
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       categoryName: initialData.name ?? "",
@@ -51,18 +56,18 @@ export default function CategoryForm({
 
   const { isSubmitting, isValid } = form.formState
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+  const onSubmit = async (values: FormValues) => {
     try {
       // send the full payload expected by your API
       await axios.post(`/api/categories/`, {
         categoryName: values.categoryName,
         iconUrl: values.iconUrl
       })
-      toast.success("Category added")
+      toast.success(t.teacher.categoryAdded)
       toggleEditing()
       router.refresh()
     } catch (error) {
-      toast.error("Something went wrong.")
+      toast.error(t.common.somethingWentWrong)
       console.log(error)
     }
   }
@@ -70,14 +75,14 @@ export default function CategoryForm({
   return (
     <div className="mt-6 border border-beige bg-card rounded-2xl p-4 md:w-[50%] w-[70%]">
       <div className="font-medium flex items-center justify-between">
-        Category Name
+        {t.teacher.categoryName}
         <Button onClick={toggleEditing} variant="ghost">
           {isEditing ? (
-            "Cancel"
+            t.common.cancel
           ) : (
             <>
-              <PlusCircle className="h-4 w-4 mr-2" />
-              Add a category
+              <PlusCircle className="h-4 w-4 me-2" />
+              {t.teacher.addCategory}
             </>
           )}
         </Button>
@@ -90,7 +95,7 @@ export default function CategoryForm({
             !initialData.name && "text-muted-foreground italic"
           )}
         >
-          {initialData.name ? initialData.name : "No category name"}
+          {initialData.name ? initialData.name : t.teacher.noCategoryName}
         </p>
       )}
 
@@ -102,9 +107,9 @@ export default function CategoryForm({
               name="categoryName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category Name</FormLabel>
+                  <FormLabel>{t.teacher.categoryName}</FormLabel>
                   <FormControl>
-                    <Input disabled={isSubmitting} placeholder="Enter category name..." {...field} />
+                    <Input disabled={isSubmitting} placeholder={t.teacher.enterCategoryName} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -112,7 +117,7 @@ export default function CategoryForm({
             />
             <div className="flex items-center gap-x-2">
               <Button disabled={!isValid || isSubmitting} type="submit">
-                Save
+                {t.common.save}
               </Button>
             </div>
           </form>
@@ -128,10 +133,10 @@ export default function CategoryForm({
                 setIsEditing(true)
                 // re-run validation for categoryName (in case it already has a valid value)
                 form.trigger("categoryName")
-                toast.success("Icon uploaded")
+                toast.success(t.teacher.iconUploaded)
               }}
             />
-            <div className="text-xs text-muted-foreground mt-4">16:9 aspect ratio recommended</div>
+            <div className="text-xs text-muted-foreground mt-4">{t.teacher.aspectHint}</div>
           </div>
         </Form>
       )}

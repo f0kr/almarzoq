@@ -5,6 +5,7 @@ import { useRef, useState } from "react"
 import toast from "react-hot-toast"
 
 import { Button } from "@/components/ui/button"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface ShareStoryProps {
   title: string
@@ -42,6 +43,8 @@ function legacyCopy(text: string) {
  */
 export function ShareStory({ title, storyUrl }: ShareStoryProps) {
   const [busy, setBusy] = useState(false)
+  const { t } = useI18n()
+  const s = t.journalShare
   /** Shared across attempts: a retry reuses the resolved blob instead of refetching. */
   const card = useRef<Promise<Blob> | null>(null)
 
@@ -97,9 +100,7 @@ export function ShareStory({ title, storyUrl }: ShareStoryProps) {
         // that navigator.share needs. Best effort; the share already succeeded.
         const copied = await copyLink()
         toast.success(
-          copied
-            ? "Shared. Link copied — paste it into a link sticker."
-            : "Shared."
+          copied ? s.sharedCopied : s.shared
         )
         return
       }
@@ -120,9 +121,9 @@ export function ShareStory({ title, storyUrl }: ShareStoryProps) {
       toast.success(
         window.isSecureContext
           ? copied
-            ? "Image downloaded and link copied — add it to your story."
-            : "Image downloaded — add it to your story."
-          : "Direct sharing needs a secure connection (HTTPS). Downloaded the image instead."
+            ? s.downloadedCopied
+            : s.downloaded
+          : s.needsHttps
       )
     } catch (error) {
       // Dismissing the share sheet throws AbortError. Not a failure.
@@ -132,7 +133,7 @@ export function ShareStory({ title, storyUrl }: ShareStoryProps) {
       // opened. Saying "try again" is honest here — the retry reuses the
       // already-fetched card, so it will be instant.
       if (error instanceof DOMException && error.name === "NotAllowedError") {
-        toast.error("Sharing timed out — tap share again, it will be instant now.")
+        toast.error(s.timedOut)
         console.log("[share] lost user activation", error)
         return
       }
@@ -140,8 +141,8 @@ export function ShareStory({ title, storyUrl }: ShareStoryProps) {
       console.log("[share]", error)
       toast.error(
         error instanceof Error && error.message.startsWith("card render failed")
-          ? "Couldn't build the story card. Try again."
-          : "Couldn't share. Try again."
+          ? s.cardFailed
+          : s.shareFailed
       )
     } finally {
       setBusy(false)
@@ -157,11 +158,11 @@ export function ShareStory({ title, storyUrl }: ShareStoryProps) {
       disabled={busy}
     >
       {busy ? (
-        <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+        <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
       ) : (
-        <Share2 className="mr-1.5 h-4 w-4" />
+        <Share2 className="me-1.5 h-4 w-4" />
       )}
-      Share as story
+      {s.shareAsStory}
     </Button>
   )
 }

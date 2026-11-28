@@ -3,10 +3,12 @@ import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import DataCard from "./_components/DataCard"
 import { Chart } from "./_components/Chart"
+import { getI18n } from "@/lib/i18n/server"
 
 
 export default async function AnalyticsPage() {
     const {userId} = await auth()
+    const { t } = await getI18n()
 
     if(!userId) {
         return redirect("/")
@@ -20,14 +22,14 @@ export default async function AnalyticsPage() {
 
     return(
         <div className="p-6">
-            <h1 className="text-2xl md:text-[28px] font-semibold mb-5">Analytics</h1>
+            <h1 className="text-2xl md:text-[28px] font-semibold mb-5">{t.nav.analytics}</h1>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <DataCard
-                label="Total Sales"
+                label={t.teacher.totalSales}
                 value={totalSales}
                 />
                 <DataCard
-                label="Total Revenue"
+                label={t.teacher.totalRevenue}
                 value={totalRevenue}
                 shouldFormat
                 />

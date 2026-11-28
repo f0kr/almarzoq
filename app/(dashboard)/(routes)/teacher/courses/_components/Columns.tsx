@@ -7,7 +7,15 @@ import { Course } from "@prisma/client"
 import { ColumnDef } from "@tanstack/react-table"
 import { ArrowUpDown, MoreHorizontal, Pencil } from "lucide-react"
 import Link from "next/link"
+import { useI18n } from "@/components/providers/I18nProvider"
+import { formatPrice } from "@/lib/format"
+import { T } from "@/components/i18n/T"
 
+
+function Price({ value }: { value: number }) {
+  const { locale } = useI18n()
+  return <div>{formatPrice(value, locale)}</div>
+}
 
 export const columns: ColumnDef<Course>[] = [
   {
@@ -18,8 +26,8 @@ export const columns: ColumnDef<Course>[] = [
             variant="ghost"
             onClick={()=> column.toggleSorting(column.getIsSorted() === "asc")}
             >
-             Title
-             <ArrowUpDown className="ml-2 h-4 w-4"/>
+             <T get={(t) => t.teacher.col.title} />
+             <ArrowUpDown className="ms-2 h-4 w-4"/>
             </Button>
         )
     },
@@ -32,19 +40,14 @@ export const columns: ColumnDef<Course>[] = [
             variant="ghost"
             onClick={()=> column.toggleSorting(column.getIsSorted() === "asc")}
             >
-             Price
-             <ArrowUpDown className="ml-2 h-4 w-4"/>
+             <T get={(t) => t.teacher.col.price} />
+             <ArrowUpDown className="ms-2 h-4 w-4"/>
             </Button>
         )
     },
     cell: ({row})=> {
         const price = parseFloat(row.getValue("price") || "0")
-        const formatted = new Intl.NumberFormat("en-US", {
-            style: "currency",
-            currency: "USD"
-        }).format(price)
-
-        return <div>{formatted}</div>
+        return <Price value={price} />
     }
   },
   {
@@ -55,8 +58,8 @@ export const columns: ColumnDef<Course>[] = [
             variant="ghost"
             onClick={()=> column.toggleSorting(column.getIsSorted() === "asc")}
             >
-             Published
-             <ArrowUpDown className="ml-2 h-4 w-4"/>
+             <T get={(t) => t.teacher.col.published} />
+             <ArrowUpDown className="ms-2 h-4 w-4"/>
             </Button>
         )
     },
@@ -65,7 +68,7 @@ export const columns: ColumnDef<Course>[] = [
 
         return(
             <Badge variant={isPublished ? "sage" : "clay"}>
-                {isPublished? "Published" : "Draft"}
+                {isPublished ? <T get={(t) => t.teacher.published} /> : <T get={(t) => t.teacher.draft} />}
             </Badge>
         )
     }
@@ -79,15 +82,15 @@ export const columns: ColumnDef<Course>[] = [
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button variant="ghost" className="h-4 w-4">
-                        <span className="sr-only">Open menu</span>
+                        <span className="sr-only"><T get={(t) => t.nav.openMenu} /></span>
                         <MoreHorizontal className="h-4 w-4"/>
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                     <Link href={`/teacher/courses/${id}`}>
                     <DropdownMenuItem>
-                        <Pencil className="h-4 w-4 mr-2"/>
-                        Edit
+                        <Pencil className="h-4 w-4 me-2"/>
+                        <T get={(t) => t.common.edit} />
                     </DropdownMenuItem>
                     </Link>
                 </DropdownMenuContent>

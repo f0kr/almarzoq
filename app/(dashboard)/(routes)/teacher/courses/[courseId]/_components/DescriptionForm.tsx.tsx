@@ -14,6 +14,8 @@ import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Textarea } from '@/components/ui/textarea'
 import { Course } from '@prisma/client'
+import { useI18n } from "@/components/providers/I18nProvider"
+import { i18nMessage } from "@/lib/i18n/config"
 
 interface DescriptionFormProps {
     initialData: Course,
@@ -22,7 +24,7 @@ interface DescriptionFormProps {
 
 const formSchema = z.object({
     description: z.string().min(1, {
-        message: 'description is required',
+        message: i18nMessage('teacher.descriptionRequired'),
     })
 })
 
@@ -39,6 +41,7 @@ export default function DescriptionForm({
     }
 
     const router = useRouter()
+    const { t } = useI18n()
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -52,12 +55,12 @@ export default function DescriptionForm({
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         try{
             await axios.patch(`/api/courses/${courseId}`, values)
-            toast.success('Course description updated.')
+            toast.success(t.teacher.courseUpdated)
             toggleEditing()
             router.refresh()
             
         }catch (error) {
-            toast.error('Something went wrong.')
+            toast.error(t.common.somethingWentWrong)
             console.log(error)
         }
     }
@@ -65,17 +68,17 @@ export default function DescriptionForm({
     return(
         <div className='mt-6 border border-beige bg-card rounded-2xl p-4'>
             <div className='font-medium flex items-center justify-between'>
-              Course description
+              {t.teacher.courseDescription}
               <Button
               onClick={toggleEditing}
               variant="ghost">
                 {isEditing && (
-                    <>Cancel</>
+                    <>{t.common.cancel}</>
                 )}
                 {!isEditing && (
                     <>
-                    <Pencil className='h-4 w-4 mr-2'/>
-                    Edit description
+                    <Pencil className='h-4 w-4 me-2'/>
+                    {t.teacher.editDescription}
                     </>
                 )}
               </Button>
@@ -98,13 +101,13 @@ export default function DescriptionForm({
                         render={({field}) => (
                             <FormItem>
                                 <FormControl>
-                                    <Textarea className='bidi-plaintext' disabled={isSubmitting} placeholder='Course description' {...field}/>
+                                    <Textarea className='bidi-plaintext' disabled={isSubmitting} placeholder={t.teacher.courseDescription} {...field}/>
                                 </FormControl>
                                 <FormMessage/>
                             </FormItem>
                         )}/>
                            <div className='flex items-center gap-x-2'>
-                           <Button disabled={!isValid || isSubmitting} type='submit'>Save</Button>
+                           <Button disabled={!isValid || isSubmitting} type='submit'>{t.common.save}</Button>
                            </div>
                     </form>
                 </Form>

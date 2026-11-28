@@ -7,6 +7,7 @@ import { ColumnDef } from "@tanstack/react-table"
 import { ArrowUpDown, MoreHorizontal } from "lucide-react"
 import { CategoryDelete } from "./CategoryDelete"
 import CategoryEdit from "./CategoryEdit"
+import { T } from "@/components/i18n/T"
 
 export const columns: ColumnDef<Category>[] = [
   {
@@ -17,8 +18,8 @@ export const columns: ColumnDef<Category>[] = [
             variant="ghost"
             onClick={()=> column.toggleSorting(column.getIsSorted() === "asc")}
             >
-             Name
-             <ArrowUpDown className="ml-2 h-4 w-4"/>
+             <T get={(t) => t.teacher.col.name} />
+             <ArrowUpDown className="ms-2 h-4 w-4"/>
             </Button>
         )
     },
@@ -32,7 +33,7 @@ export const columns: ColumnDef<Category>[] = [
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button variant="ghost" className="h-4 w-4">
-                        <span className="sr-only">Open menu</span>
+                        <span className="sr-only"><T get={(t) => t.nav.openMenu} /></span>
                         <MoreHorizontal className="h-4 w-4"/>
                     </Button>
                 </DropdownMenuTrigger>

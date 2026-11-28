@@ -1,13 +1,15 @@
-
+"use client"
 
 import Link from "next/link";
 import Logo from "./Logo";
 import SideBarRoutes from "./SideBarRoutes";
-import { FaFacebook, FaFacebookF, FaInstagram, FaInstagramSquare, FaTiktok, FaYoutube } from "react-icons/fa";
+import { FaFacebookF, FaInstagram, FaTiktok, FaYoutube } from "react-icons/fa";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 export default function Sidebar({ onRouteClick }: { onRouteClick?: () => void }) {
+    const { t } = useI18n()
     return(
-        <div className="h-full border-r border-sidebar-border flex flex-col justify-between overflow-y-auto bg-sidebar text-sidebar-foreground shadow-sm">
+        <div className="h-full border-e border-sidebar-border flex flex-col justify-between overflow-y-auto bg-sidebar text-sidebar-foreground shadow-sm">
             <div className="h-full overflow-y-hidden">
          <div className="p-6">
             <Logo />
@@ -17,7 +19,7 @@ export default function Sidebar({ onRouteClick }: { onRouteClick?: () => void })
          </div>
             </div>
          <div className="mx-auto border-t-2 w-full pt-4 flex justify-center items-center gap-4 mb-6 self-start">
-                  <p className="text-muted-foreground text-s">Follow us</p>
+                  <p className="text-muted-foreground text-s">{t.nav.followUs}</p>
                   <div className='flex items-center justify-center gap-3 text-muted-foreground [&_a:hover]:text-primary [&_a]:transition-colors'>
                     <Link
                     href='https://www.tiktok.com/@almrzoq.academy?_r=1&_t=ZS-92DO28XgJld'

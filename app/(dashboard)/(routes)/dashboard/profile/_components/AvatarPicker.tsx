@@ -9,6 +9,7 @@ import { Camera, Loader2, Trash2, User } from "lucide-react";
 import FileUpload from "@/components/FileUpload";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/components/providers/SessionProvider";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 interface AvatarPickerProps {
     imageUrl: string | null;
@@ -21,18 +22,19 @@ export default function AvatarPicker({ imageUrl, name, email }: AvatarPickerProp
     const [isRemoving, setIsRemoving] = useState(false);
     const router = useRouter();
     const { refresh } = useSession();
+    const { t } = useI18n();
 
     const initial = (name?.trim() || email)[0]?.toUpperCase() ?? "?";
 
     const save = async (url: string | null) => {
         try {
             await axios.patch("/api/profile", { imageUrl: url });
-            toast.success(url ? "Photo updated" : "Photo removed");
+            toast.success(url ? t.profile.photoUpdated : t.profile.photoRemoved);
             setIsEditing(false);
             await refresh();
             router.refresh();
         } catch {
-            toast.error("Something went wrong");
+            toast.error(t.common.somethingWentWrong);
         }
     };
 
@@ -47,7 +49,7 @@ export default function AvatarPicker({ imageUrl, name, email }: AvatarPickerProp
             <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-full border border-beige bg-paper">
                 {imageUrl ? (
                     <Image
-                        alt="Profile photo"
+                        alt={t.profile.photoAlt}
                         src={imageUrl}
                         fill
                         sizes="112px"
@@ -63,9 +65,9 @@ export default function AvatarPicker({ imageUrl, name, email }: AvatarPickerProp
             <div className="w-full min-w-0 flex-1 space-y-3">
                 <div>
                     <h2 className="font-serif text-xl font-semibold">
-                        {name?.trim() || "Your profile"}
+                        {name?.trim() || t.profile.yourProfile}
                     </h2>
-                    <p className="truncate text-sm text-grey">{email}</p>
+                    <p dir="ltr" className="truncate text-start text-sm text-grey">{email}</p>
                 </div>
 
                 {!isEditing ? (
@@ -75,8 +77,8 @@ export default function AvatarPicker({ imageUrl, name, email }: AvatarPickerProp
                             size="sm"
                             onClick={() => setIsEditing(true)}
                         >
-                            <Camera className="mr-2 h-4 w-4" />
-                            {imageUrl ? "Change photo" : "Upload photo"}
+                            <Camera className="me-2 h-4 w-4" />
+                            {imageUrl ? t.profile.changePhoto : t.profile.uploadPhoto}
                         </Button>
                         {imageUrl && (
                             <Button
@@ -88,11 +90,11 @@ export default function AvatarPicker({ imageUrl, name, email }: AvatarPickerProp
                                 className="text-grey no-underline hover:text-destructive"
                             >
                                 {isRemoving ? (
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    <Loader2 className="me-2 h-4 w-4 animate-spin" />
                                 ) : (
-                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    <Trash2 className="me-2 h-4 w-4" />
                                 )}
-                                Remove
+                                {t.profile.remove}
                             </Button>
                         )}
                     </div>
@@ -111,7 +113,7 @@ export default function AvatarPicker({ imageUrl, name, email }: AvatarPickerProp
                             className="text-grey no-underline"
                             onClick={() => setIsEditing(false)}
                         >
-                            Cancel
+                            {t.common.cancel}
                         </Button>
                     </div>
                 )}

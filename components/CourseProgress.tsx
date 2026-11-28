@@ -1,5 +1,9 @@
+"use client"
+
 import { cn } from "@/lib/utils"
+
 import { Progress } from "./ui/progress"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface CourseProgressProps {
     value: number
@@ -22,6 +26,7 @@ export const CourseProgress = ({
     variant,
     size
 }: CourseProgressProps) => {
+    const { t } = useI18n()
     return(
         <div>
             <Progress
@@ -35,7 +40,7 @@ export const CourseProgress = ({
                 colorByVariant[variant || "default"],
                 sizeByVariant[size || "default"]
             )}>
-                {value === 100 ? "✓ Completed" : `${Math.round(value)}% Complete`}
+                {value === 100 ? t.courseCard.completed : t.courseCard.percentComplete(Math.round(value))}
             </p>
         </div>
     )

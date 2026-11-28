@@ -8,6 +8,7 @@ import { Trash } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import toast from "react-hot-toast"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface ActionsProps {
     disabled: boolean
@@ -22,6 +23,7 @@ export const Actions = ({
 }: ActionsProps) => {
 
     const router = useRouter()
+    const { t } = useI18n()
 
     const confetti = useConfettiStore()
 
@@ -33,17 +35,17 @@ export const Actions = ({
 
             if(isPublished){
                 await axios.patch(`/api/courses/${courseId}/unpublish`)
-                toast.success("Course unpublished")
+                toast.success(t.teacher.courseUnpublished)
             }else{
                 await axios.patch(`/api/courses/${courseId}/publish`)
-                toast.success("Course published")
+                toast.success(t.teacher.coursePublished)
                 confetti.onOpen()
             }
 
             router.refresh()
 
         }catch {
-            toast.error("Something went wrong")
+            toast.error(t.common.somethingWentWrong)
         }finally{
             setIsLoading(false)
         }
@@ -54,13 +56,13 @@ export const Actions = ({
             setIsLoading(true)
 
             await axios.delete(`/api/courses/${courseId}`)
-            toast.success("Course deleted")
+            toast.success(t.teacher.courseDeleted)
 
             router.refresh()
             router.push(`/teacher/courses`)
         }catch(error){
             console.log(error)
-            toast.error("Something went wrong")
+            toast.error(t.common.somethingWentWrong)
         }finally{
             setIsLoading(false)
         }
@@ -75,7 +77,7 @@ export const Actions = ({
                 variant="outline"
                 size="sm"
             >
-                {isPublished ? "Unpublish" : "Publish"}
+                {isPublished ? t.teacher.unpublish : t.teacher.publish}
             </Button>
             <ConfirmModal onConfirm={onDelete}>
             <Button

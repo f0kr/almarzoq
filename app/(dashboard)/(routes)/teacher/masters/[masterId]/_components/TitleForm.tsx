@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import toast from "react-hot-toast"
 import { Pencil } from "lucide-react"
 import { useState } from "react"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 const formSchema = z.object({
     title: z.string().optional()
@@ -33,6 +34,7 @@ interface TitleFormProps {
 export default function TitleForm({ initialData, masterId }: TitleFormProps) {
     const [isEditing, setIsEditing] = useState(false)
     const router = useRouter()
+    const { t } = useI18n()
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -46,28 +48,28 @@ export default function TitleForm({ initialData, masterId }: TitleFormProps) {
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         try {
             await axios.patch(`/api/masters/${masterId}`, values)
-            toast.success("Master title updated")
+            toast.success(t.teacher.masterUpdated)
             setIsEditing(false)
             router.refresh()
         } catch {
-            toast.error("Something went wrong")
+            toast.error(t.common.somethingWentWrong)
         }
     }
 
     return (
         <div className="mt-6 border bg-muted rounded-lg p-4">
             <div className="font-medium flex items-center justify-between">
-                Master Title
+                {t.teacher.masterTitle}
                 <Button
                     onClick={() => setIsEditing(!isEditing)}
                     variant="ghost"
                 >
                     {isEditing ? (
-                        <>Cancel</>
+                        <>{t.common.cancel}</>
                     ) : (
                         <>
-                            <Pencil className="h-4 w-4 mr-2" />
-                            Edit
+                            <Pencil className="h-4 w-4 me-2" />
+                            {t.common.edit}
                         </>
                     )}
                 </Button>
@@ -77,7 +79,7 @@ export default function TitleForm({ initialData, masterId }: TitleFormProps) {
                         "text-sm mt-2",
                         !initialData.title && "text-muted-foreground italic"
                     )}>
-                        {!initialData.title ? "No title" : initialData.title}
+                        {!initialData.title ? t.teacher.noTitle : initialData.title}
                     </p>
             )}
             {isEditing && (
@@ -92,7 +94,7 @@ export default function TitleForm({ initialData, masterId }: TitleFormProps) {
                             render={({ field }) => (
                                 <FormItem>
                                     <FormControl>
-                                        <Input maxLength={50} disabled={isSubmitting} placeholder="e.g. Bachelor's in Fine Art from UOB" {...field}/>
+                                        <Input maxLength={50} disabled={isSubmitting} placeholder={t.teacher.masterTitlePlaceholder} {...field}/>
                                     </FormControl>
                                     <FormMessage/>
                                 </FormItem>
@@ -101,7 +103,7 @@ export default function TitleForm({ initialData, masterId }: TitleFormProps) {
                             disabled={!isValid || isSubmitting}
                             type="submit"
                         >
-                            Save
+                            {t.common.save}
                         </Button>
                     </form>
                 </Form>

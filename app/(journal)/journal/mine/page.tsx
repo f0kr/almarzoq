@@ -10,31 +10,38 @@ import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { langAttrs } from "@/lib/lang"
 import { REVIEW_REASON_BY_CODE } from "@/lib/journal/reviewReasons"
+import { displayStatus } from "@/lib/journal/published"
 import type { ArticleStatus } from "@prisma/client"
+import { getI18n } from "@/lib/i18n/server"
+import { intlLocale } from "@/lib/i18n/config"
+import { journalCategoryName } from "@/lib/journal/categoryName"
+import type { Dictionary } from "@/lib/i18n/dictionaries"
 
-export const metadata: Metadata = {
-  title: "My articles",
-  robots: { index: false, follow: false },
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n()
+  return { title: t.journal.myArticles, robots: { index: false, follow: false } }
 }
 
 /** Status as the author should read it, not as the database spells it. */
-const STATUS_LABEL: Record<ArticleStatus, { label: string; variant: "sage" | "clay" | "category" }> = {
-  DRAFT: { label: "Draft", variant: "category" },
-  PENDING: { label: "In review", variant: "clay" },
-  CHANGES_REQUESTED: { label: "Changes requested", variant: "clay" },
-  SCHEDULED: { label: "Scheduled", variant: "clay" },
-  PUBLISHED: { label: "Published", variant: "sage" },
-  ARCHIVED: { label: "Archived", variant: "category" },
+const STATUS_VARIANT: Record<ArticleStatus, "sage" | "clay" | "category"> = {
+  DRAFT: "category",
+  PENDING: "clay",
+  CHANGES_REQUESTED: "clay",
+  SCHEDULED: "clay",
+  PUBLISHED: "sage",
+  ARCHIVED: "category",
 }
 
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-})
+const statusLabel = (t: Dictionary, status: ArticleStatus) => t.journal.status[status]
 
 export default async function MyArticlesPage() {
   const { userId } = await auth()
+  const { t, locale } = await getI18n()
+  const dateFormat = new Intl.DateTimeFormat(intlLocale(locale), {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  })
   if (!userId) redirect(`/sign-in?redirect_url=${encodeURIComponent("/journal/mine")}`)
 
   const profile = await db.editorProfile.findUnique({
@@ -55,23 +62,25 @@ export default async function MyArticlesPage() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 md:py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-serif text-3xl font-semibold text-foreground">My articles</h1>
+        <h1 className="font-serif text-3xl font-semibold text-foreground">{t.journal.myArticles}</h1>
         <Button asChild variant="soft">
           <Link href="/journal/submit">
-            <PenLine className="mr-1.5 h-4 w-4" />
-            Write a new one
+            <PenLine className="me-1.5 h-4 w-4" />
+            {t.journal.writeNew}
           </Link>
         </Button>
       </div>
 
       {articles.length === 0 ? (
         <p className="mt-10 rounded-2xl border border-dashed border-stone bg-paper p-8 text-center text-sm text-muted-foreground">
-          You haven&apos;t written anything yet.
+          {t.journal.nothingYet}
         </p>
       ) : (
         <ul className="mt-8 space-y-4">
           {articles.map((article) => {
-            const status = STATUS_LABEL[article.status]
+            // A scheduled article whose time has passed is already readable,
+            // so label it by what readers see, not by the stored status.
+            const shown = displayStatus(article)
             const review = article.reviews[0]
             const canEdit =
               article.status === "DRAFT" || article.status === "CHANGES_REQUESTED"
@@ -97,15 +106,15 @@ export default async function MyArticlesPage() {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant={status.variant}>{status.label}</Badge>
+                      <Badge variant={STATUS_VARIANT[shown]}>{statusLabel(t, shown)}</Badge>
                       {article.category && (
                         <span className="text-xs text-muted-foreground">
-                          {article.category.name}
+                          {journalCategoryName(article.category, locale)}
                         </span>
                       )}
                       {article.proposedCategory && (
                         <span className="text-xs text-muted-foreground">
-                          proposed: {article.proposedCategory}
+                          {t.journal.proposed} {article.proposedCategory}
                         </span>
                       )}
                     </div>
@@ -118,26 +127,26 @@ export default async function MyArticlesPage() {
                     </h2>
 
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {article.status === "SCHEDULED" && article.publishedAt
-                        ? `Goes live ${dateFormat.format(article.publishedAt)}`
+                      {shown === "SCHEDULED" && article.publishedAt
+                        ? t.journal.goesLive(dateFormat.format(article.publishedAt))
                         : article.publishedAt
-                          ? `Published ${dateFormat.format(article.publishedAt)}`
-                          : `Last edited ${dateFormat.format(article.updatedAt)}`}
-                      {article.status === "PUBLISHED" &&
-                        ` · ${article.viewCount} ${article.viewCount === 1 ? "view" : "views"}`}
+                          ? t.journal.publishedOn(dateFormat.format(article.publishedAt))
+                          : t.journal.lastEdited(dateFormat.format(article.updatedAt))}
+                      {shown === "PUBLISHED" &&
+                        ` · ${t.journal.views(article.viewCount)}`}
                     </p>
 
                     <div className="mt-3 flex flex-wrap gap-2">
                       {canEdit && (
                         <Button asChild size="sm" variant="soft">
                           <Link href={`/journal/submit/${article.id}`}>
-                            {article.status === "CHANGES_REQUESTED" ? "Fix and resubmit" : "Continue editing"}
+                            {article.status === "CHANGES_REQUESTED" ? t.journal.fixResubmit : t.journal.continueEditing}
                           </Link>
                         </Button>
                       )}
-                      {article.status === "PUBLISHED" && (
+                      {shown === "PUBLISHED" && (
                         <Button asChild size="sm" variant="default">
-                          <Link href={`/journal/${article.slug}`}>View</Link>
+                          <Link href={`/journal/${article.slug}`}>{t.journal.view}</Link>
                         </Button>
                       )}
                     </div>
@@ -145,21 +154,17 @@ export default async function MyArticlesPage() {
                 </div>
 
                 {review && review.decision === "CHANGES_REQUESTED" && (
-                  <div
-                    dir="rtl"
-                    lang="ar"
-                    className="border-t border-beige bg-destructive/5 px-4 py-3"
-                  >
-                    <p className="text-xs font-semibold text-foreground">ملاحظات المراجعة</p>
+                  <div className="border-t border-beige bg-destructive/5 px-4 py-3">
+                    <p className="text-xs font-semibold text-foreground">{t.journal.reviewNotes}</p>
                     {review.reasons.length > 0 && (
                       <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-foreground">
                         {review.reasons.map((code) => (
-                          <li key={code}>{REVIEW_REASON_BY_CODE.get(code)?.ar ?? code}</li>
+                          <li key={code}>{REVIEW_REASON_BY_CODE.get(code)?.[locale] ?? code}</li>
                         ))}
                       </ul>
                     )}
                     {review.note && (
-                      <p className="mt-2 whitespace-pre-line text-sm leading-7 text-foreground">
+                      <p {...langAttrs(review.note)} className="bidi-plaintext mt-2 whitespace-pre-line text-sm leading-7 text-foreground">
                         {review.note}
                       </p>
                     )}

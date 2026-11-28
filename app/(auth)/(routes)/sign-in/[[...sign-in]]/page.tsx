@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useMemo, useState, Suspense } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -13,16 +13,22 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { AuthCard } from "@/components/auth/AuthCard";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { useSession } from "@/components/providers/SessionProvider";
+import { useI18n } from "@/components/providers/I18nProvider";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
 
-const formSchema = z.object({
-  email: z.string().email("Enter a valid email"),
-  password: z.string().min(1, "Password is required"),
-});
+const buildSchema = (t: Dictionary) =>
+  z.object({
+    email: z.string().email(t.auth.emailInvalid),
+    password: z.string().min(1, t.auth.passwordRequired),
+  });
+type FormValues = z.infer<ReturnType<typeof buildSchema>>;
 
 function SignInForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { refresh } = useSession();
+  const { t } = useI18n();
+  const formSchema = useMemo(() => buildSchema(t), [t]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [isResending, setIsResending] = useState(false);
@@ -32,12 +38,12 @@ function SignInForm() {
   const verifyError = searchParams.get("error") === "verify";
   const justVerified = searchParams.get("verified") === "1";
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+  const onSubmit = async (values: FormValues) => {
     setIsSubmitting(true);
     setUnverifiedEmail(null);
     try {
@@ -51,14 +57,14 @@ function SignInForm() {
         if (data.code === "EMAIL_NOT_VERIFIED") {
           setUnverifiedEmail(values.email);
         }
-        toast.error(data.error ?? "Something went wrong");
+        toast.error(data.error ?? t.common.somethingWentWrong);
         return;
       }
       await refresh();
       router.push(redirectUrl.startsWith("/") ? redirectUrl : "/");
       router.refresh();
     } catch {
-      toast.error("Something went wrong");
+      toast.error(t.common.somethingWentWrong);
     } finally {
       setIsSubmitting(false);
     }
@@ -73,37 +79,36 @@ function SignInForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: unverifiedEmail }),
       });
-      toast.success("Confirmation email sent — check your inbox.");
+      toast.success(t.auth.confirmationSent);
     } catch {
-      toast.error("Something went wrong");
+      toast.error(t.common.somethingWentWrong);
     } finally {
       setIsResending(false);
     }
   };
 
   return (
-    <AuthCard title="Welcome back" subtitle="Sign in to continue learning">
+    <AuthCard title={t.auth.welcomeBack} subtitle={t.auth.signInSubtitle}>
       {googleError && (
         <p className="mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          Google sign-in failed. Please try again.
+          {t.auth.googleFailed}
         </p>
       )}
       {verifyError && (
         <p className="mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          That confirmation link is invalid or has expired. Sign in below and
-          we can send a new one.
+          {t.auth.verifyInvalid}
         </p>
       )}
       {justVerified && (
         <p className="mb-4 rounded-md bg-sage-pale px-3 py-2 text-sm text-sage-deep">
-          Email confirmed. You're all set — sign in to continue.
+          {t.auth.emailConfirmed}
         </p>
       )}
       <GoogleButton redirectUrl={redirectUrl} />
       <div className="my-6 flex items-center gap-3">
         <div className="h-px flex-1 bg-border" />
         <span className="text-xs uppercase tracking-wider text-muted-foreground">
-          or
+          {t.auth.or}
         </span>
         <div className="h-px flex-1 bg-border" />
       </div>
@@ -111,7 +116,7 @@ function SignInForm() {
         <div>
           <Input
             type="email"
-            placeholder="Email"
+            placeholder={t.auth.email}
             autoComplete="email"
             disabled={isSubmitting}
             {...form.register("email")}
@@ -124,7 +129,7 @@ function SignInForm() {
         </div>
         <div>
           <PasswordInput
-            placeholder="Password"
+            placeholder={t.auth.password}
             autoComplete="current-password"
             disabled={isSubmitting}
             {...form.register("password")}
@@ -140,33 +145,33 @@ function SignInForm() {
             href="/forgot-password"
             className="text-xs font-medium text-clay hover:underline"
           >
-            Forgot password?
+            {t.auth.forgotPassword}
           </Link>
         </div>
         <Button type="submit" className="w-full rounded-full" disabled={isSubmitting}>
-          {isSubmitting ? "Signing in…" : "Sign in"}
+          {isSubmitting ? t.auth.signingIn : t.common.signIn}
         </Button>
       </form>
       {unverifiedEmail && (
         <p className="mt-4 rounded-md bg-paper px-3 py-2 text-center text-sm text-grey">
-          Didn&apos;t get the confirmation email?{" "}
+          {t.auth.noConfirmation}{" "}
           <button
             type="button"
             onClick={onResend}
             disabled={isResending}
             className="font-semibold text-clay hover:underline disabled:opacity-50"
           >
-            {isResending ? "Sending…" : "Resend it"}
+            {isResending ? t.auth.sending : t.auth.resend}
           </button>
         </p>
       )}
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        Don&apos;t have an account?{" "}
+        {t.auth.noAccount}{" "}
         <Link
           href={`/sign-up?redirect_url=${encodeURIComponent(redirectUrl)}`}
           className="font-semibold text-clay hover:underline"
         >
-          Sign up
+          {t.auth.signUp}
         </Link>
       </p>
     </AuthCard>

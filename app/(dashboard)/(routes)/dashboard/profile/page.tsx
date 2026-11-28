@@ -6,9 +6,17 @@ import Reveal from "@/components/Reveal";
 import AvatarPicker from "./_components/AvatarPicker";
 import ProfileForm from "./_components/ProfileForm";
 import PasswordForm from "./_components/PasswordForm";
+import { getI18n } from "@/lib/i18n/server";
+import type { Metadata } from "next";
+
+export async function generateMetadata(): Promise<Metadata> {
+    const { t } = await getI18n();
+    return { title: t.profile.title, robots: { index: false, follow: false } };
+}
 
 export default async function ProfilePage() {
     const user = await getCurrentUser();
+    const { t } = await getI18n();
 
     if (!user) {
         return redirect("/");
@@ -21,14 +29,14 @@ export default async function ProfilePage() {
                     href="/dashboard"
                     className="inline-flex items-center text-sm text-grey transition hover:text-clay"
                 >
-                    <ArrowLeft className="mr-1.5 h-4 w-4" />
-                    Back to my learning
+                    <ArrowLeft className="me-1.5 h-4 w-4 rtl:rotate-180" />
+                    {t.profile.back}
                 </Link>
                 <h1 className="font-serif text-2xl font-semibold md:text-[28px]">
-                    Profile
+                    {t.profile.title}
                 </h1>
                 <p className="text-sm text-grey">
-                    Your details and how you appear across the academy.
+                    {t.profile.lede}
                 </p>
             </div>
 
@@ -45,7 +53,7 @@ export default async function ProfilePage() {
             <Reveal delay={70}>
                 <section className="rounded-2xl border border-beige bg-card p-6">
                     <h2 className="mb-5 font-serif text-lg font-semibold">
-                        Personal details
+                        {t.profile.personalDetails}
                     </h2>
                     <ProfileForm
                         initialData={{
@@ -63,10 +71,10 @@ export default async function ProfilePage() {
 
             <Reveal delay={140}>
                 <section className="rounded-2xl border border-beige bg-card p-6">
-                    <h2 className="mb-1 font-serif text-lg font-semibold">Security</h2>
+                    <h2 className="mb-1 font-serif text-lg font-semibold">{t.profile.security}</h2>
                     <p className="mb-5 text-sm text-grey">
-                        Signed in as{" "}
-                        <span className="font-medium text-ink">{user.email}</span>
+                        {t.profile.signedInAs}{" "}
+                        <span dir="ltr" className="font-medium text-ink">{user.email}</span>
                     </p>
                     <PasswordForm hasPassword={!!user.passwordHash} email={user.email} />
                 </section>
