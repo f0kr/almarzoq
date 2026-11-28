@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { LogOut, UserCog } from "lucide-react";
 import { useSession } from "@/components/providers/SessionProvider";
+import { useI18n } from "@/components/providers/I18nProvider";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +16,7 @@ import {
 
 export function UserButton() {
   const { user, signOut } = useSession();
+  const { t } = useI18n();
 
   if (!user) return null;
 
@@ -24,7 +26,7 @@ export function UserButton() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          aria-label="Account menu"
+          aria-label={t.nav.accountMenu}
           className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-primary text-primary-foreground text-sm font-semibold shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {user.imageUrl ? (
@@ -69,13 +71,13 @@ export function UserButton() {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/dashboard/profile">
-            <UserCog className="h-4 w-4 mr-2" />
-            Edit profile
+            <UserCog className="h-4 w-4 me-2" />
+            {t.nav.editProfile}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => signOut()}>
-          <LogOut className="h-4 w-4 mr-2" />
-          Sign out
+          <LogOut className="h-4 w-4 me-2 rtl:rotate-180" />
+          {t.common.signOut}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

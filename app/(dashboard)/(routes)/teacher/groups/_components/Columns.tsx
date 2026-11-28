@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 import toast from "react-hot-toast"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 import { ConfirmModal } from "@/components/modals/ConfirmModal"
 import { Badge } from "@/components/ui/badge"
@@ -25,6 +26,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { ColumnDef } from "@tanstack/react-table"
 import { ArrowUpDown, MoreHorizontal, Pencil, Trash, Users } from "lucide-react"
+import { T } from "@/components/i18n/T"
 
 export type GroupRow = {
   id: string
@@ -44,6 +46,7 @@ export type GroupsTableMeta = {
 function GroupActions({ group, meta }: { group: GroupRow; meta: GroupsTableMeta }) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
+  const { t } = useI18n()
 
   const [open, setOpen] = useState(false)
   const [name, setName] = useState(group.name ?? "")
@@ -53,11 +56,11 @@ function GroupActions({ group, meta }: { group: GroupRow; meta: GroupsTableMeta 
     startTransition(async () => {
       try {
         await meta.onDelete(group.id)
-        toast.success("Group deleted")
+        toast.success(t.teacher.groupDeleted)
         router.refresh()
       } catch (error) {
         console.log(error)
-        toast.error("Something went wrong")
+        toast.error(t.common.somethingWentWrong)
       }
     })
   }
@@ -70,12 +73,12 @@ function GroupActions({ group, meta }: { group: GroupRow; meta: GroupsTableMeta 
           name,
           url,
         })
-        toast.success("Group updated")
+        toast.success(t.teacher.groupUpdated)
         setOpen(false)
         router.refresh()
       } catch (error) {
         console.log(error)
-        toast.error("Something went wrong")
+        toast.error(t.common.somethingWentWrong)
       }
     })
   }
@@ -86,7 +89,7 @@ function GroupActions({ group, meta }: { group: GroupRow; meta: GroupsTableMeta 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="h-8 w-8 p-0" disabled={isPending}>
-              <span className="sr-only">Open menu</span>
+              <span className="sr-only"><T get={(t) => t.nav.openMenu} /></span>
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -94,7 +97,7 @@ function GroupActions({ group, meta }: { group: GroupRow; meta: GroupsTableMeta 
             <DialogTrigger asChild>
               <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
                 <Pencil className="h-4 w-4" />
-                Edit
+                {t.common.edit}
               </DropdownMenuItem>
             </DialogTrigger>
             <DropdownMenuItem
@@ -104,7 +107,7 @@ function GroupActions({ group, meta }: { group: GroupRow; meta: GroupsTableMeta 
               }}
             >
               <Users className="h-4 w-4" />
-              Students
+              {t.nav.students}
             </DropdownMenuItem>
             <ConfirmModal onConfirm={onDelete}>
               <DropdownMenuItem
@@ -112,7 +115,7 @@ function GroupActions({ group, meta }: { group: GroupRow; meta: GroupsTableMeta 
                 onSelect={(e) => e.preventDefault()}
               >
                 <Trash className="h-4 w-4" />
-                Delete
+                {t.common.delete}
               </DropdownMenuItem>
             </ConfirmModal>
           </DropdownMenuContent>
@@ -120,26 +123,27 @@ function GroupActions({ group, meta }: { group: GroupRow; meta: GroupsTableMeta 
 
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit group</DialogTitle>
+            <DialogTitle>{t.teacher.editGroup}</DialogTitle>
             <DialogDescription>{group.courseTitle}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <div className="text-sm font-medium">Name</div>
+              <div className="text-sm font-medium">{t.teacher.col.name}</div>
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 disabled={isPending}
-                placeholder="Group name"
+                placeholder={t.teacher.groupName}
               />
             </div>
             <div className="space-y-2">
-              <div className="text-sm font-medium">URL</div>
+              <div className="text-sm font-medium">{t.teacher.col.url}</div>
               <Input
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 disabled={isPending}
                 placeholder="https://..."
+                type="url"
               />
             </div>
           </div>
@@ -150,14 +154,14 @@ function GroupActions({ group, meta }: { group: GroupRow; meta: GroupsTableMeta 
               type="button"
               onClick={() => setOpen(false)}
             >
-              Cancel
+              {t.common.cancel}
             </Button>
             <Button
               disabled={isPending || url.trim() === ""}
               type="button"
               onClick={onSave}
             >
-              Save
+              {t.common.save}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -174,13 +178,13 @@ export const columns: ColumnDef<GroupRow>[] = [
         variant="ghost"
         onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
       >
-        Name
-        <ArrowUpDown className="ml-2 h-4 w-4" />
+        <T get={(t) => t.teacher.col.name} />
+        <ArrowUpDown className="ms-2 h-4 w-4" />
       </Button>
     ),
     cell: ({ row }) => {
       const name = row.getValue("name") as string | null
-      return <span>{name && name.trim() !== "" ? name : "unknown"}</span>
+      return <span>{name && name.trim() !== "" ? name : <T get={(t) => t.teacher.unknown} />}</span>
     },
   },
   {
@@ -190,8 +194,8 @@ export const columns: ColumnDef<GroupRow>[] = [
         variant="ghost"
         onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
       >
-        Url
-        <ArrowUpDown className="ml-2 h-4 w-4" />
+        <T get={(t) => t.teacher.col.url} />
+        <ArrowUpDown className="ms-2 h-4 w-4" />
       </Button>
     ),
   },
@@ -202,8 +206,8 @@ export const columns: ColumnDef<GroupRow>[] = [
         variant="ghost"
         onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
       >
-        Course
-        <ArrowUpDown className="ml-2 h-4 w-4" />
+        <T get={(t) => t.teacher.col.course} />
+        <ArrowUpDown className="ms-2 h-4 w-4" />
       </Button>
     ),
   },
@@ -214,8 +218,8 @@ export const columns: ColumnDef<GroupRow>[] = [
         variant="ghost"
         onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
       >
-        Student Number
-        <ArrowUpDown className="ml-2 h-4 w-4" />
+        <T get={(t) => t.teacher.col.studentNumber} />
+        <ArrowUpDown className="ms-2 h-4 w-4" />
       </Button>
     ),
     cell: ({ row }) => {

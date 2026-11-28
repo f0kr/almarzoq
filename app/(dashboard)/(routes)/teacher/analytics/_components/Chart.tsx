@@ -2,6 +2,7 @@
 
 import { Card } from "@/components/ui/card";
 import {Bar, BarChart, ResponsiveContainer, XAxis, YAxis} from 'recharts'
+import { useI18n } from "@/components/providers/I18nProvider"
 interface ChartProps {
     data: {
         name: string;
@@ -10,9 +11,10 @@ interface ChartProps {
 }
 
 export const Chart = ({ data }: ChartProps) => {
+    const { t, dir } = useI18n()
     return (
        <Card className="rounded-2xl border-beige p-5">
-         <h2 className="font-serif text-lg font-medium">Revenue by course</h2>
+         <h2 className="font-serif text-lg font-medium">{t.teacher.revenueByCourse}</h2>
          <ResponsiveContainer width='100%' height={350}>
             <BarChart data={data}>
               <defs>
@@ -23,12 +25,14 @@ export const Chart = ({ data }: ChartProps) => {
               </defs>
               <XAxis
               dataKey="name"
+              reversed={dir === "rtl"}
               stroke="var(--grey)"
               fontSize={12}
               tickLine={false}
               axisLine={false}
               />
               <YAxis
+              orientation={dir === "rtl" ? "right" : "left"}
               stroke="var(--grey)"
               fontSize={12}
               tickLine={false}

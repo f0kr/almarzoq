@@ -2,6 +2,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 import { auth } from "@/lib/auth"
+import { getI18n } from "@/lib/i18n/server"
 
 import { getStudents } from "@/actions/getStudents"
 import { db } from "@/lib/db"
@@ -133,6 +134,7 @@ export default async function GroupStudentsPage({
 }: Readonly<{
   params: Promise<{ groupId: string }>
 }>) {
+  const { t } = await getI18n()
   const { groupId } = await params
   const { userId } = await auth()
 
@@ -197,13 +199,13 @@ export default async function GroupStudentsPage({
           href="/teacher/groups"
           className="inline-flex items-center text-sm hover:opacity-75 transition"
         >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to groups
+          <ArrowLeft className="h-4 w-4 me-2 rtl:rotate-180" />
+          {t.teacher.backToGroups}
         </Link>
 
         <div>
           <div className="text-2xl font-semibold">
-            {group.name && group.name.trim() !== "" ? group.name : "Group"}
+            {group.name && group.name.trim() !== "" ? group.name : t.teacher.group}
           </div>
           <div className="text-sm text-muted-foreground">{group.course.title}</div>
         </div>
@@ -214,7 +216,7 @@ export default async function GroupStudentsPage({
         students={members}
         otherGroups={otherGroups.map((g) => ({
           id: g.id,
-          name: g.name && g.name.trim() !== "" ? g.name : "Group",
+          name: g.name && g.name.trim() !== "" ? g.name : t.teacher.group,
         }))}
         onRemove={async (studentId) => {
           "use server"

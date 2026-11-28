@@ -1,6 +1,7 @@
 ﻿import Link from "next/link"
 import { redirect } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
+import { getI18n } from "@/lib/i18n/server"
 import { auth } from "@/lib/auth"
 
 import { getStudents } from "@/actions/getStudents"
@@ -16,6 +17,7 @@ export default async function GroupPage({
   const { studentId, courseId } = await params
 
   const { userId } = await auth()
+  const { t } = await getI18n()
   if (!userId) redirect("/")
   if (!isTeacher(userId)) redirect("/")
 
@@ -28,11 +30,11 @@ export default async function GroupPage({
         href="/teacher/students"
         className="flex items-center text-sm hover:opacity-75 transition mb-6 p-6"
       >
-        <ArrowLeft className="h-4 w-4 mr-2" />
-        Back to student page
+        <ArrowLeft className="h-4 w-4 me-2 rtl:rotate-180" />
+        {t.teacher.backToStudent}
       </Link>
 
-      <div className="pb-3 pl-3">
+      <div className="pb-3 ps-3">
         Manage groups for{" "}
         <span className="font-semibold">{student?.fullName || "Unknown student"}</span>
       </div>

@@ -2,6 +2,7 @@ import { IconBadge } from "@/components/IconBadge";
 import { db } from "@/lib/db"
 import { auth } from "@/lib/auth"
 import { ArrowLeft, Eye, File, LayoutDashboard, Video } from "lucide-react";
+import { getI18n } from "@/lib/i18n/server";
 import Link from "next/link";
 import { redirect } from "next/navigation"
 import ChapterTitleForm from "./_components/ChapterTitleForm";
@@ -18,6 +19,7 @@ export default async function ChapterIdPage({
     params: Promise<{ chapterId: string; courseId: string }> 
 }){
     const {userId} = await auth()
+    const { t } = await getI18n()
     const { courseId, chapterId } = await params
 
     if(!userId) {
@@ -57,7 +59,7 @@ return (
     {!chapter.isPublished && (
         <Banner
         variant="warning"
-        label="This chapter is not published"
+        label={t.teacher.chapterUnpublishedBanner}
         />
     )}
     <div className="p-6">
@@ -67,16 +69,16 @@ return (
             href={`/teacher/courses/${(await params).courseId}`}
             className="flex items-center text-sm hover:opacity-75 transition mb-6"
             >
-            <ArrowLeft className="h-4 w-4 mr-2"/>
-            Back to course setup
+            <ArrowLeft className="h-4 w-4 me-2 rtl:rotate-180"/>
+            {t.teacher.backToCourse}
             </Link>
             <div className="flex items-center justify-between w-full">
                 <div className="flex flex-col gap-y-2">
                     <h1 className="text-2xl font-medium">
-                        Chapter Creation
+                        {t.teacher.chapterCreation}
                     </h1>
                     <span className="text-sm text-foreground">
-                        Complete all fields {completioText}
+                        {t.teacher.completeFields} {completioText}
                     </span>
                 </div>
                 <ChapterActions
@@ -95,7 +97,7 @@ return (
                 <div className="flex items-center gap-x-2">
                     <IconBadge icon={LayoutDashboard}/>
                     <h2 className="text-xl">
-                        Customize your chapter
+                        {t.teacher.customizeChapter}
                     </h2>
                 </div>
                   <ChapterTitleForm
@@ -115,7 +117,7 @@ return (
              <div className="flex items-center gap-x-2">
                 <IconBadge icon={Eye}/>
                 <h2 className="text-xl">
-                    Access Settings
+                    {t.teacher.accessSettings}
                 </h2>
              </div>
                <ChapterAccessForm
@@ -131,7 +133,7 @@ return (
             <IconBadge
             icon={Video}
             />
-            <h2 className="text-xl">Add a video</h2>
+            <h2 className="text-xl">{t.teacher.addVideo}</h2>
         </div>
         <ChapterVideoForm
         initialData={chapter}
@@ -143,7 +145,7 @@ return (
         <div className="flex items-center gap-x-2">
           <IconBadge icon={File}/>
           <h2 className="text-xl">
-            Resources and Attachments
+            {t.teacher.resourcesAttachments}
           </h2>
         </div>
           <AttachmentsForm

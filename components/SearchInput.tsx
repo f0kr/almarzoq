@@ -8,10 +8,17 @@ import { Suspense, useEffect, useState, useTransition } from "react"
 import qs from "query-string"
 import { Button } from "./ui/button"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/components/providers/I18nProvider"
+
+const SearchFallback = () => {
+    const { t } = useI18n()
+    return <div>{t.home.searchLoading}</div>
+}
 
 const SearchInputInner = ()=> {
 
     const [value, setValue] = useState("")
+    const { t } = useI18n()
     const [showFree, setShowFree] = useState(false)
     const debounceValue = useDebounce(value)
 
@@ -40,12 +47,12 @@ const SearchInputInner = ()=> {
     return (
       <div className="flex w-full md:w-[350px] items-center gap-2">
       <div className="relative flex-1">
-        <Search className="h-4 w-4 absolute top-3 left-3 text-muted-foreground" />
+        <Search className="h-4 w-4 absolute top-3 start-3 text-muted-foreground" />
         <Input
         onChange={(e) => setValue(e.target.value)}
         value={value}
-        className="w-full pl-9 rounded-full bg-paper border-beige"
-        placeholder="Search courses & masters…"
+        className="w-full ps-9 rounded-full bg-paper border-beige"
+        placeholder={t.home.searchPlaceholder}
         />
       </div>
       <Button
@@ -62,7 +69,7 @@ const SearchInputInner = ()=> {
       >
     {isPending ? (
       <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-    ) : "Free"}
+    ) : t.common.free}
       </Button>
       </div>
     )
@@ -70,7 +77,7 @@ const SearchInputInner = ()=> {
 
 export function SearchInput() {
   return (
-    <Suspense fallback={<div>Loading search...</div>}>
+    <Suspense fallback={<SearchFallback />}>
       <SearchInputInner />
     </Suspense>
   );

@@ -12,6 +12,7 @@ import { Pencil } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import toast from "react-hot-toast"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface JournalCategoryEditProps {
   categoryId: string
@@ -34,10 +35,11 @@ export default function JournalCategoryEdit({
   const [active, setActive] = useState(isActive)
 
   const router = useRouter()
+  const { t } = useI18n()
 
   const onSubmit = async () => {
     if (categoryName.trim().length < 2) {
-      toast.error("Name must be at least 2 characters")
+      toast.error(t.profile.nameMin)
       return
     }
 
@@ -48,11 +50,11 @@ export default function JournalCategoryEdit({
         nameAr: arabicName,
         isActive: active,
       })
-      toast.success("Category updated")
+      toast.success(t.teacher.categoryEdited)
       router.refresh()
       setOpen(false)
     } catch (error) {
-      toast.error(apiErrorMessage(error, "Something went wrong."))
+      toast.error(apiErrorMessage(error, t.common.somethingWentWrong))
       console.log(error)
     } finally {
       setIsLoading(false)
@@ -70,12 +72,12 @@ export default function JournalCategoryEdit({
         <PopoverContent align="end" className="w-80 p-0">
           <div className="rounded-lg border bg-card shadow-sm">
             <div className="flex items-center justify-between px-4 py-3 border-b">
-              <h4 className="text-sm font-medium">Edit category</h4>
+              <h4 className="text-sm font-medium">{t.teacher.editCategory}</h4>
               <PopoverClose
                 onClick={() => setOpen(false)}
                 className="text-xs text-muted-foreground hover:text-foreground"
               >
-                Close
+                {t.common.close}
               </PopoverClose>
             </div>
 
@@ -83,7 +85,7 @@ export default function JournalCategoryEdit({
               <Input
                 value={categoryName}
                 onChange={(e) => setCategoryName(e.target.value)}
-                placeholder="Name (English)"
+                placeholder={t.teacher.nameEnglish}
               />
               <Input
                 dir="rtl"
@@ -99,13 +101,13 @@ export default function JournalCategoryEdit({
                   checked={active}
                   onChange={(e) => setActive(e.target.checked)}
                 />
-                Offer this category to writers
+                {t.teacher.offerCategory}
               </label>
             </div>
 
             <div className="flex justify-end gap-2 px-4 py-3 border-t">
               <Button size="sm" variant="success" onClick={onSubmit} disabled={isLoading}>
-                Save
+                {t.common.save}
               </Button>
             </div>
           </div>

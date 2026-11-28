@@ -27,19 +27,22 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { useSession } from "@/components/providers/SessionProvider";
+import { useI18n } from "@/components/providers/I18nProvider";
+import { useMemo } from "react";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
 
-const formSchema = z.object({
-    name: z.string().trim().min(2, "Name must be at least 2 characters").max(60),
+const buildSchema = (t: Dictionary) => z.object({
+    name: z.string().trim().min(2, t.profile.nameMin).max(60),
     dateOfBirth: z.string(),
     phone: z
         .string()
         .trim()
-        .refine((v) => v === "" || /^\+?[0-9\s-]{7,20}$/.test(v), "Enter a valid phone number"),
+        .refine((v) => v === "" || /^\+?[0-9\s-]{7,20}$/.test(v), t.profile.phoneInvalid),
     gender: z.enum(["MALE", "FEMALE", "UNSPECIFIED", "NONE"]),
-    bio: z.string().trim().max(500, "Bio must be 500 characters or fewer"),
+    bio: z.string().trim().max(500, t.profile.bioMax),
 });
 
-type FormValues = z.infer<typeof formSchema>;
+type FormValues = z.infer<ReturnType<typeof buildSchema>>;
 
 interface ProfileFormProps {
     initialData: {
@@ -54,6 +57,8 @@ interface ProfileFormProps {
 export default function ProfileForm({ initialData }: ProfileFormProps) {
     const router = useRouter();
     const { refresh } = useSession();
+    const { t } = useI18n();
+    const formSchema = useMemo(() => buildSchema(t), [t]);
 
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
@@ -80,7 +85,7 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
                 gender: values.gender === "NONE" ? null : values.gender,
                 bio: values.bio || null,
             });
-            toast.success("Profile updated");
+            toast.success(t.profile.profileUpdated);
             form.reset(values);
             await refresh();
             router.refresh();
@@ -88,7 +93,7 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
             const message = axios.isAxiosError(error)
                 ? error.response?.data?.message
                 : null;
-            toast.error(message ?? "Something went wrong");
+            toast.error(message ?? t.common.somethingWentWrong);
         }
     };
 
@@ -101,11 +106,11 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
                         name="name"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Full name</FormLabel>
+                                <FormLabel>{t.profile.fullName}</FormLabel>
                                 <FormControl>
                                     <Input
                                         disabled={isSubmitting}
-                                        placeholder="e.g. Sara Al Marzoq"
+                                        placeholder={t.profile.namePlaceholder}
                                         {...field}
                                     />
                                 </FormControl>
@@ -119,11 +124,12 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
                         name="phone"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Phone number</FormLabel>
+                                <FormLabel>{t.profile.phone}</FormLabel>
                                 <FormControl>
                                     <Input
                                         disabled={isSubmitting}
                                         placeholder="+971 50 123 4567"
+                                        dir="ltr"
                                         inputMode="tel"
                                         {...field}
                                     />
@@ -138,7 +144,7 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
                         name="dateOfBirth"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Date of birth</FormLabel>
+                                <FormLabel>{t.profile.dateOfBirth}</FormLabel>
                                 <FormControl>
                                     <Input
                                         type="date"
@@ -157,7 +163,7 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
                         name="gender"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Gender</FormLabel>
+                                <FormLabel>{t.profile.gender}</FormLabel>
                                 <Select
                                     onValueChange={field.onChange}
                                     value={field.value}
@@ -165,15 +171,15 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
                                 >
                                     <FormControl>
                                         <SelectTrigger className="w-full">
-                                            <SelectValue placeholder="Select" />
+                                            <SelectValue placeholder={t.profile.select} />
                                         </SelectTrigger>
                                     </FormControl>
                                     <SelectContent>
-                                        <SelectItem value="NONE">Not set</SelectItem>
-                                        <SelectItem value="MALE">Male</SelectItem>
-                                        <SelectItem value="FEMALE">Female</SelectItem>
+                                        <SelectItem value="NONE">{t.profile.genderNone}</SelectItem>
+                                        <SelectItem value="MALE">{t.profile.genderMale}</SelectItem>
+                                        <SelectItem value="FEMALE">{t.profile.genderFemale}</SelectItem>
                                         <SelectItem value="UNSPECIFIED">
-                                            Prefer not to say
+                                            {t.profile.genderUnspecified}
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -188,17 +194,17 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
                     name="bio"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>About me</FormLabel>
+                            <FormLabel>{t.profile.aboutMe}</FormLabel>
                             <FormControl>
                                 <Textarea
                                     rows={4}
                                     disabled={isSubmitting}
-                                    placeholder="Tell your masters a little about yourself and what you want to learn."
+                                    placeholder={t.profile.bioPlaceholder}
                                     className="resize-none"
                                     {...field}
                                 />
                             </FormControl>
-                            <FormDescription className="text-right tabular-nums">
+                            <FormDescription className="text-end tabular-nums">
                                 {bioLength}/500
                             </FormDescription>
                             <FormMessage />
@@ -208,8 +214,8 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
 
                 <div className="flex items-center gap-3">
                     <Button type="submit" variant="soft" disabled={isSubmitting || !isDirty}>
-                        {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Save changes
+                        {isSubmitting && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+                        {t.profile.saveChanges}
                     </Button>
                     {isDirty && !isSubmitting && (
                         <Button
@@ -218,7 +224,7 @@ export default function ProfileForm({ initialData }: ProfileFormProps) {
                             className="text-grey no-underline"
                             onClick={() => form.reset()}
                         >
-                            Discard
+                            {t.profile.discard}
                         </Button>
                     )}
                 </div>

@@ -3,6 +3,7 @@ import { db } from "@/lib/db"
 import { auth } from "@/lib/auth"
 import { ArrowLeft, LayoutDashboard } from "lucide-react"
 import { redirect } from "next/navigation"
+import { getI18n } from "@/lib/i18n/server"
 import Link from "next/link"
 import NameForm from "./_components/NameForm"
 import TitleForm from "./_components/TitleForm"
@@ -20,6 +21,7 @@ export default async function MasterPage({
 }>) {
 
     const { userId } = await auth()
+    const { t } = await getI18n()
     const { masterId } = await params
 
     if (!userId) {
@@ -60,14 +62,14 @@ export default async function MasterPage({
         <>
             {!master.isPublished && (
               <Banner
-              label="This master is unpublished."
+              label={t.teacher.masterUnpublishedBanner}
               />
             )}
         <div className="p-6">
             <div className="flex items-center justify-between">
                 <div className="flex flex-col gap-y-2">
                     <h1 className="text-2xl font-medium">
-                        Master setup
+                        {t.teacher.masterSetup}
                     </h1>
                     <span className="text-sm text-foreground">Complete all fields {completionText}</span>
                 </div>
@@ -79,8 +81,8 @@ export default async function MasterPage({
             </div>
             <div className="p-6">
                 <Link href="/teacher/masters" className="flex items-center text-sm text-muted-foreground hover:text-foreground mb-6">
-                    <ArrowLeft className="h-4 w-4 mr-2" />
-                    Back to Masters
+                    <ArrowLeft className="h-4 w-4 me-2 rtl:rotate-180" />
+                    {t.masterProfile.backToMasters}
                 </Link>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-16">
@@ -88,7 +90,7 @@ export default async function MasterPage({
                         <div className="flex items-center gap-x-2">
                             <IconBadge icon={LayoutDashboard} />
                             <h2 className="text-xl">
-                                Master Information
+                                {t.teacher.masterInfo}
                             </h2>
                         </div>
 
@@ -128,12 +130,12 @@ export default async function MasterPage({
                             <div className="flex items-center gap-x-2">
                                 <IconBadge icon={LayoutDashboard} />
                                 <h2 className="text-xl">
-                                    Associated Courses
+                                    {t.teacher.associatedCourses}
                                 </h2>
                             </div>
                             <div className="mt-4">
                                 {master.courses.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">No courses assigned yet.</p>
+                                    <p className="text-sm text-muted-foreground">{t.teacher.noCoursesAssigned}</p>
                                 ) : (
                                     <div className="space-y-2">
                                         {master.courses.map((course) => (

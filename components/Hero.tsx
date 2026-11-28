@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { Button } from "./ui/button"
+import { getI18n } from "@/lib/i18n/server"
 
 interface HeroProps {
   stats?: { value: string; label: string }[]
@@ -7,25 +8,26 @@ interface HeroProps {
 
 /* Atelier hero (hero card): eyebrow chip, serif headline with italic clay
    accents, lede, pill CTAs and serif stats. */
-export function Hero({ stats }: HeroProps) {
+export async function Hero({ stats }: HeroProps) {
+  const { t } = await getI18n()
   return (
-    <section className="mx-auto max-w-4xl px-6 py-10 md:py-14 text-center md:text-left">
+    <section className="mx-auto max-w-4xl px-6 py-10 md:py-14 text-center md:text-start">
       <span className="inline-block rounded-full bg-clay-tint px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-clay mb-5">
-        Almrzoq Academy
+        {t.home.heroEyebrow}
       </span>
       <h1 className="font-serif font-semibold text-4xl md:text-5xl leading-[1.05] mb-4">
-       <em className="text-primary">Learn</em> the rules like a pro, So you can break them 
-        <em className="text-primary"> like an artist</em>.
+        {t.home.heroTitleA}<em className="text-primary">{t.home.heroTitleArt}</em>{t.home.heroTitleB}
+        {t.home.heroTitleC}<em className="text-primary">{t.home.heroTitleMasters}</em>{t.home.heroTitleD}
       </h1>
       <p className="mx-auto md:mx-0 max-w-md text-base md:text-[17px] leading-normal text-grey mb-7">
-        An educational platform targeting those interested in fine arts. Drawing, painting, architecture and more ...
+        {t.home.heroLede}
       </p>
       <div className="flex flex-wrap items-center justify-center md:justify-start gap-3.5">
         <Button size="lg" asChild>
-          <Link href="#courses">Find Your Course &rarr;</Link>
+          <Link href="#courses">{t.home.findCourse} {t.common.arrow}</Link>
         </Button>
         <Button size="lg" variant="outline" asChild>
-          <Link href="/masters">Meet the masters</Link>
+          <Link href="/masters">{t.home.meetMasters}</Link>
         </Button>
       </div>
       {stats && stats.length > 0 && (

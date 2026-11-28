@@ -31,6 +31,7 @@ import toast from "react-hot-toast"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useUploadThing } from "@/lib/uploadthing"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface ArticleEditorProps {
   value: string
@@ -43,6 +44,8 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024
 export function ArticleEditor({ value, onChange, disabled }: ArticleEditorProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isUploading, setIsUploading] = useState(false)
+  const { t } = useI18n()
+  const tx = t.journalEditor
 
   const { startUpload } = useUploadThing("articleImage", {
     onClientUploadComplete: (res) => {
@@ -90,19 +93,19 @@ export function ArticleEditor({ value, onChange, disabled }: ArticleEditorProps)
     async (file: File | undefined) => {
       if (!file) return
       if (file.size > MAX_IMAGE_BYTES) {
-        toast.error("Image is larger than 8 MB")
+        toast.error(tx.imageTooLarge)
         return
       }
       setIsUploading(true)
       await startUpload([file])
     },
-    [startUpload]
+    [startUpload, tx]
   )
 
   const onSetLink = useCallback(() => {
     if (!editor) return
     const previous = editor.getAttributes("link").href as string | undefined
-    const url = window.prompt("Link URL:", previous ?? "https://")
+    const url = window.prompt(tx.linkPrompt, previous ?? "https://")
 
     if (url === null) return
     if (url === "") {
@@ -110,11 +113,11 @@ export function ArticleEditor({ value, onChange, disabled }: ArticleEditorProps)
       return
     }
     if (!/^https?:\/\//i.test(url)) {
-      toast.error("Links must start with http:// or https://")
+      toast.error(tx.linkInvalid)
       return
     }
     editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run()
-  }, [editor])
+  }, [editor, tx])
 
   if (!editor) {
     return (
@@ -133,28 +136,28 @@ export function ArticleEditor({ value, onChange, disabled }: ArticleEditorProps)
         <ToolButton
           onClick={() => editor.chain().focus().toggleBold().run()}
           active={editor.isActive("bold")}
-          label="Bold"
+          label={tx.bold}
         >
           <Bold className="h-4 w-4" />
         </ToolButton>
         <ToolButton
           onClick={() => editor.chain().focus().toggleItalic().run()}
           active={editor.isActive("italic")}
-          label="Italic"
+          label={tx.italic}
         >
           <Italic className="h-4 w-4" />
         </ToolButton>
         <ToolButton
           onClick={() => editor.chain().focus().toggleUnderline().run()}
           active={editor.isActive("underline")}
-          label="Underline"
+          label={tx.underline}
         >
           <Underline className="h-4 w-4" />
         </ToolButton>
         <ToolButton
           onClick={() => editor.chain().focus().toggleStrike().run()}
           active={editor.isActive("strike")}
-          label="Strikethrough"
+          label={tx.strike}
         >
           <Strikethrough className="h-4 w-4" />
         </ToolButton>
@@ -164,49 +167,49 @@ export function ArticleEditor({ value, onChange, disabled }: ArticleEditorProps)
         <ToolButton
           onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
           active={editor.isActive("heading", { level: 2 })}
-          label="Heading"
+          label={tx.heading}
         >
           <Heading2 className="h-4 w-4" />
         </ToolButton>
         <ToolButton
           onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
           active={editor.isActive("heading", { level: 3 })}
-          label="Subheading"
+          label={tx.subheading}
         >
           <Heading3 className="h-4 w-4" />
         </ToolButton>
         <ToolButton
           onClick={() => editor.chain().focus().toggleBulletList().run()}
           active={editor.isActive("bulletList")}
-          label="Bullet list"
+          label={tx.bulletList}
         >
           <List className="h-4 w-4" />
         </ToolButton>
         <ToolButton
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
           active={editor.isActive("orderedList")}
-          label="Numbered list"
+          label={tx.numberedList}
         >
           <ListOrdered className="h-4 w-4" />
         </ToolButton>
         <ToolButton
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
           active={editor.isActive("blockquote")}
-          label="Quote"
+          label={tx.quote}
         >
           <Quote className="h-4 w-4" />
         </ToolButton>
 
         <Divider />
 
-        <ToolButton onClick={onSetLink} active={editor.isActive("link")} label="Link">
+        <ToolButton onClick={onSetLink} active={editor.isActive("link")} label={tx.link}>
           <Link2 className="h-4 w-4" />
         </ToolButton>
         <ToolButton
           onClick={() => fileInputRef.current?.click()}
           active={false}
           disabled={isUploading}
-          label="Insert image"
+          label={tx.insertImage}
         >
           {isUploading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -221,38 +224,38 @@ export function ArticleEditor({ value, onChange, disabled }: ArticleEditorProps)
         <ToolButton
           onClick={() => editor.chain().focus().setTextAlign("right").run()}
           active={editor.isActive({ textAlign: "right" })}
-          label="Align right"
+          label={tx.alignRight}
         >
           <AlignRight className="h-4 w-4" />
         </ToolButton>
         <ToolButton
           onClick={() => editor.chain().focus().setTextAlign("center").run()}
           active={editor.isActive({ textAlign: "center" })}
-          label="Align centre"
+          label={tx.alignCenter}
         >
           <AlignCenter className="h-4 w-4" />
         </ToolButton>
         <ToolButton
           onClick={() => editor.chain().focus().setTextAlign("left").run()}
           active={editor.isActive({ textAlign: "left" })}
-          label="Align left"
+          label={tx.alignLeft}
         >
           <AlignLeft className="h-4 w-4" />
         </ToolButton>
         <ToolButton
           onClick={() => editor.chain().focus().setTextAlign("justify").run()}
           active={editor.isActive({ textAlign: "justify" })}
-          label="Justify"
+          label={tx.justify}
         >
           <AlignJustify className="h-4 w-4" />
         </ToolButton>
 
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ms-auto flex items-center gap-1">
           <ToolButton
             onClick={() => editor.chain().focus().undo().run()}
             active={false}
             disabled={!editor.can().undo()}
-            label="Undo"
+            label={tx.undo}
           >
             <Undo2 className="h-4 w-4" />
           </ToolButton>
@@ -260,7 +263,7 @@ export function ArticleEditor({ value, onChange, disabled }: ArticleEditorProps)
             onClick={() => editor.chain().focus().redo().run()}
             active={false}
             disabled={!editor.can().redo()}
-            label="Redo"
+            label={tx.redo}
           >
             <Redo2 className="h-4 w-4" />
           </ToolButton>

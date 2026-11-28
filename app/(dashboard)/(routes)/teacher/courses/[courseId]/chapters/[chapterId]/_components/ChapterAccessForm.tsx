@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Chapter } from '@prisma/client'
 import { Checkbox } from '@/components/ui/checkbox'
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface ChapterAccessFormProps {
     initialData: Chapter
@@ -40,6 +41,7 @@ export default function ChapterAccessForm({
     }
 
     const router = useRouter()
+    const { t } = useI18n()
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -53,12 +55,12 @@ export default function ChapterAccessForm({
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         try{
             await axios.patch(`/api/courses/${courseId}/lectures/${lectureId}/chapters/${chapterId}`, values)
-            toast.success('Chapter updated.')
+            toast.success(t.teacher.chapterUpdated)
             toggleEditing()
             router.refresh()
             
         }catch (error) {
-            toast.error('Something went wrong.')
+            toast.error(t.common.somethingWentWrong)
             console.log(error)
         }
     }
@@ -66,17 +68,17 @@ export default function ChapterAccessForm({
     return(
         <div className='mt-6 border border-beige bg-card rounded-2xl p-4'>
             <div className='font-medium flex items-center justify-between'>
-              Chapter access
+              {t.teacher.chapterAccess}
               <Button
               onClick={toggleEditing}
               variant="ghost">
                 {isEditing && (
-                    <>Cancel</>
+                    <>{t.common.cancel}</>
                 )}
                 {!isEditing && (
                     <>
-                    <Pencil className='h-4 w-4 mr-2'/>
-                    Edit access
+                    <Pencil className='h-4 w-4 me-2'/>
+                    {t.teacher.editAccess}
                     </>
                 )}
               </Button>
@@ -87,9 +89,9 @@ export default function ChapterAccessForm({
                     !initialData.isFree && "text-muted-foreground italic"
                 )}>
                     {initialData.isFree ? (
-                        <>This chapter is free for preview</>
+                        <>{t.teacher.chapterFree}</>
                     ) : (
-                        <>This chapter is paid</>
+                        <>{t.teacher.chapterPaid}</>
                     )}
                 </div>
             )}
@@ -109,13 +111,13 @@ export default function ChapterAccessForm({
                                 </FormControl>
                                 <div className='space-y-1 leading-none'>
                                      <FormDescription>
-                                        Check this box if you want to make this chapter free for preview
+                                        {t.teacher.chapterFreeHint}
                                      </FormDescription>
                                 </div>
                             </FormItem>
                         )}/>
                            <div className='flex items-center gap-x-2'>
-                           <Button disabled={!isValid || isSubmitting} type='submit'>Save</Button>
+                           <Button disabled={!isValid || isSubmitting} type='submit'>{t.common.save}</Button>
                            </div>
                     </form>
                 </Form>

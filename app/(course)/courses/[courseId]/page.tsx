@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
+import { getI18n } from "@/lib/i18n/server"
 
 const BASE_URL = "https://www.almrzoq.academy"
 const ENROLL_CONTACT = "https://ig.me/m/almrzoq.academy"
@@ -37,9 +38,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { courseId } = await params
   const data = await getCourseLanding({ courseId })
+  const { t } = await getI18n()
 
   if (!data) {
-    return { title: "Course not found", robots: { index: false, follow: false } }
+    return { title: t.course.notFound, robots: { index: false, follow: false } }
   }
 
   const { course } = data
@@ -48,7 +50,7 @@ export async function generateMetadata({
     ? summary.length > 155
       ? `${summary.slice(0, 155).trim()}...`
       : summary
-    : `Learn ${course.title} at Almrzoq Academy — a structured art course taught by working professional artists.`
+    : t.course.metaFallback(course.title)
 
   return {
     title: course.title,
@@ -77,6 +79,7 @@ export default async function CourseLandingPage({
 }) {
   const { courseId } = await params
   const { userId } = await auth()
+  const { t, locale } = await getI18n()
 
   const data = await getCourseLanding({ courseId, userId })
   if (!data) notFound()
@@ -95,6 +98,7 @@ export default async function CourseLandingPage({
   } = data
   const duration = await getCourseDuration(course.id)
   const isFreeCourse = !course.price || course.price === 0
+  const price = formatPrice(course.price ?? 0, locale)
   const hasAccess = Boolean(purchase) || isFreeCourse
 
   // ---- The one thing this page has to get across: where to click to watch. ---
@@ -113,19 +117,23 @@ export default async function CourseLandingPage({
   const completedIds = new Set(completedChapterIds)
 
   const ctaLabel = !hasAccess
-    ? `Enroll for ${formatPrice(course.price!)}`
+    ? t.course.enrollFor(price)
     : isFinished
-      ? "Rewatch the course"
+      ? t.course.rewatch
       : completedCount > 0
-        ? "Continue learning"
+        ? t.course.continueLearning
         : isFreeCourse && !purchase
-          ? "Start free course"
-          : "Start learning"
+          ? t.course.startFree
+          : t.course.startLearning
 
   // Naming the lesson behind the button is what removes the guesswork.
   const ctaHint =
     hasAccess && playChapter
-      ? `${isFinished ? "Lesson" : completedCount > 0 ? "Up next · Lesson" : "Starts with lesson"} ${resumeNumber} of ${chapterCount}: ${playChapter.title}`
+      ? (isFinished
+          ? t.course.hintFinished
+          : completedCount > 0
+            ? t.course.hintUpNext
+            : t.course.hintStartsWith)(resumeNumber, chapterCount, playChapter.title)
       : null
 
   // Descriptions are typed into a plain textarea, so their newlines are the
@@ -134,7 +142,7 @@ export default async function CourseLandingPage({
   // `bidi-plaintext` — lets each line take its own direction, so an Arabic
   // line and an English one can sit in the same description.
   const description =
-    course.description?.trim() || "Full course details are on their way."
+    course.description?.trim() || t.course.detailsComing
 
   // Course structured data for rich results. Free preview chapters are the
   // only publicly viewable syllabus items, so they carry a URL.
@@ -153,11 +161,11 @@ export default async function CourseLandingPage({
         url: BASE_URL,
       },
       ...(course.teachers.length > 0 && {
-        instructor: course.teachers.map((t) => ({
+        instructor: course.teachers.map((teacher) => ({
           "@type": "Person",
-          name: t.name,
-          jobTitle: t.title || "Art Instructor",
-          url: `${BASE_URL}/masters/${t.id}`,
+          name: teacher.name,
+          jobTitle: teacher.title || "Art Instructor",
+          url: `${BASE_URL}/masters/${teacher.id}`,
         })),
       }),
       hasCourseInstance: {
@@ -200,12 +208,16 @@ export default async function CourseLandingPage({
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <Link href="/" className="flex items-center gap-2">
             <Image src="/logo-symbol.png" alt="Almrzoq Academy" width={32} height={32} className="h-8 w-8" />
-            <span className="font-serif text-sm font-semibold text-foreground">Al<span className="text-[#9c6349]">mrzoq</span> Academy</span>
+            {locale === "ar" ? (
+              <span className="font-serif text-sm font-semibold text-foreground">{t.meta.siteName}</span>
+            ) : (
+              <span className="font-serif text-sm font-semibold text-foreground">Al<span className="text-clay">mrzoq</span> Academy</span>
+            )}
           </Link>
           <Button asChild variant="ghost" size="sm">
             <Link href="/">
-              <ArrowLeft className="mr-1.5 h-4 w-4" />
-              Browse courses
+              <ArrowLeft className="me-1.5 h-4 w-4 rtl:rotate-180" />
+              {t.course.browseCourses}
             </Link>
           </Button>
         </div>
@@ -229,13 +241,13 @@ export default async function CourseLandingPage({
 
             {course.teachers.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <span>Taught by</span>
-                {course.teachers.map((t, i) => (
-                  <span key={t.id} {...langAttrs(t.name)} className="font-medium text-foreground">
-                    <Link href={`/masters/${t.id}`} className="hover:text-primary hover:underline">
-                      {t.name}
+                <span>{t.course.taughtBy}</span>
+                {course.teachers.map((teacher, i) => (
+                  <span key={teacher.id} {...langAttrs(teacher.name)} className="font-medium text-foreground">
+                    <Link href={`/masters/${teacher.id}`} className="hover:text-primary hover:underline">
+                      {teacher.name}
                     </Link>
-                    {i < course.teachers.length - 1 ? "," : ""}
+                    {i < course.teachers.length - 1 ? t.common.listSeparator.trim() : ""}
                   </span>
                 ))}
               </div>
@@ -243,23 +255,23 @@ export default async function CourseLandingPage({
 
             <div className="flex flex-wrap gap-2 pt-1">
               <Badge variant="clay">
-                <Layers className="mr-1 h-3.5 w-3.5" />
-                {lectureCount} {lectureCount === 1 ? "section" : "sections"}
+                <Layers className="me-1 h-3.5 w-3.5" />
+                {t.course.sections(lectureCount)}
               </Badge>
               <Badge variant="category">
-                <BookOpen className="mr-1 h-3.5 w-3.5" />
-                {chapterCount} {chapterCount === 1 ? "lesson" : "lessons"}
+                <BookOpen className="me-1 h-3.5 w-3.5" />
+                {t.course.lessons(chapterCount)}
               </Badge>
               {duration && (
                 <Badge variant="clay">
-                  <Clock className="mr-1 h-3.5 w-3.5" />
+                  <Clock className="me-1 h-3.5 w-3.5" />
                   {duration}
                 </Badge>
               )}
               {freeChapterCount > 0 && (
                 <Badge variant="sage">
-                  <Play className="mr-1 h-3.5 w-3.5" />
-                  {freeChapterCount} free {freeChapterCount === 1 ? "preview" : "previews"}
+                  <Play className="me-1 h-3.5 w-3.5" />
+                  {t.course.freePreviews(freeChapterCount)}
                 </Badge>
               )}
             </div>
@@ -283,14 +295,15 @@ export default async function CourseLandingPage({
                   {playChapter && (
                     <Link
                       href={`/courses/${course.id}/chapters/${playChapter.id}`}
-                      aria-label={`${hasAccess ? ctaLabel : "Watch the free preview lesson"}: ${playChapter.title}`}
+                      aria-label={`${hasAccess ? ctaLabel : t.course.watchFreePreviewLesson}: ${playChapter.title}`}
                       className="group absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-ink/30 transition-colors hover:bg-ink/45 focus-visible:ring-4 focus-visible:ring-clay/70 focus-visible:outline-none"
                     >
                       <span className="flex h-16 w-16 items-center justify-center rounded-full bg-cream/95 shadow-lg transition-transform group-hover:scale-105">
+                        {/* The play triangle is a media symbol: it points right in RTL too. */}
                         <Play className="h-6 w-6 translate-x-[2px] fill-clay text-clay" />
                       </span>
                       <span className="rounded-full bg-ink/75 px-3 py-1 text-xs font-semibold text-cream">
-                        {hasAccess ? ctaLabel : "Watch free preview"}
+                        {hasAccess ? ctaLabel : t.course.watchFreePreview}
                       </span>
                     </Link>
                   )}
@@ -303,20 +316,20 @@ export default async function CourseLandingPage({
                   <div className="space-y-2">
                     <p className="flex items-center gap-1.5 text-sm font-semibold text-sage">
                       <CheckCircle2 className="h-4 w-4" />
-                      You&apos;re enrolled
+                      {t.course.enrolled}
                     </p>
                     {chapterCount > 0 && (
                       <>
                         <Progress className="h-2" value={progressPct} variant={isFinished ? "success" : "default"} />
                         <p className="text-xs font-medium text-muted-foreground">
-                          {completedCount} of {chapterCount} lessons complete · {progressPct}%
+                          {t.course.lessonsComplete(completedCount, chapterCount, progressPct)}
                         </p>
                       </>
                     )}
                   </div>
                 ) : (
                   <p className="font-serif text-2xl font-semibold text-foreground">
-                    {isFreeCourse ? "Free" : formatPrice(course.price!)}
+                    {isFreeCourse ? t.common.free : price}
                   </p>
                 )}
 
@@ -326,7 +339,7 @@ export default async function CourseLandingPage({
                       <Link href={`/courses/${course.id}/chapters/${playChapter.id}`}>
                         <Play className="h-4 w-4 fill-current" />
                         {ctaLabel}
-                        <ChevronRight className="h-4 w-4" />
+                        <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                       </Link>
                     </Button>
                     {ctaHint && (
@@ -341,14 +354,14 @@ export default async function CourseLandingPage({
                 ) : (
                   <Button asChild size="lg" variant="soft" className="h-12 w-full text-base">
                     <a href={ENROLL_CONTACT} target="_blank" rel="noopener noreferrer">
-                      Enroll for {formatPrice(course.price!)}
+                      {t.course.enrollFor(price)}
                     </a>
                   </Button>
                 )}
 
                 {!hasAccess && playChapter && (
                   <p className="text-center text-xs text-muted-foreground">
-                    Or watch a free preview lesson first — no payment needed.
+                    {t.course.orWatchPreview}
                   </p>
                 )}
               </CardContent>
@@ -360,7 +373,7 @@ export default async function CourseLandingPage({
         <section className="mt-10">
           <h2 className="mb-3 flex items-center gap-2 font-serif text-lg font-semibold text-foreground">
             <GraduationCap className="h-5 w-5 text-primary" />
-            About this course
+            {t.course.aboutCourse}
           </h2>
           <div
             lang={detectLang(description)}
@@ -374,7 +387,7 @@ export default async function CourseLandingPage({
         <section className="mt-10">
           <h2 className="mb-4 flex items-center gap-2 font-serif text-lg font-semibold text-foreground">
             <BookOpen className="h-5 w-5 text-primary" />
-            Course content
+            {t.course.courseContent}
           </h2>
           <div className="space-y-4">
             {course.lectures.map((lecture) => (
@@ -419,16 +432,16 @@ export default async function CourseLandingPage({
                           <Badge variant="clay" className="shrink-0 text-[10px]">
                             {hasAccess
                               ? completedCount > 0
-                                ? "Continue here"
-                                : "Start here"
-                              : "Free preview"}
+                                ? t.course.continueHere
+                                : t.course.startHere
+                              : t.course.freePreview}
                           </Badge>
                         )}
                         {chapter.isFree && !hasAccess && !isNext && (
-                          <Badge variant="sage" className="text-[10px]">Free</Badge>
+                          <Badge variant="sage" className="text-[10px]">{t.common.free}</Badge>
                         )}
                         {canView && (
-                          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" />
                         )}
                       </div>
                     )
@@ -458,19 +471,19 @@ export default async function CourseLandingPage({
           <section className="mt-10">
             <h2 className="mb-4 flex items-center gap-2 font-serif text-lg font-semibold text-foreground">
               <GraduationCap className="h-5 w-5 text-primary" />
-              {course.teachers.length === 1 ? "Your instructor" : "Your instructors"}
+              {course.teachers.length === 1 ? t.course.yourInstructor : t.course.yourInstructors}
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              {course.teachers.map((t) => (
+              {course.teachers.map((teacher) => (
                 <Link
-                  key={t.id}
-                  href={`/masters/${t.id}`}
+                  key={teacher.id}
+                  href={`/masters/${teacher.id}`}
                   className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-all hover:-translate-y-0.5 hover:shadow-md"
                 >
                   <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full ring-2 ring-primary/20">
                     <Image
-                      src={t.profileUrl || "/icons/default-avatar.png"}
-                      alt={t.name}
+                      src={teacher.profileUrl || "/icons/default-avatar.png"}
+                      alt={teacher.name}
                       fill
                       sizes="56px"
                       className="object-cover"
@@ -478,11 +491,11 @@ export default async function CourseLandingPage({
                     />
                   </div>
                   <div>
-                    <p {...langAttrs(t.name)} className="font-semibold text-foreground group-hover:text-primary">
-                      {t.name}
+                    <p {...langAttrs(teacher.name)} className="font-semibold text-foreground group-hover:text-primary">
+                      {teacher.name}
                     </p>
-                    {t.title && (
-                      <p {...langAttrs(t.title)} className="text-sm text-muted-foreground">{t.title}</p>
+                    {teacher.title && (
+                      <p {...langAttrs(teacher.title)} className="text-sm text-muted-foreground">{teacher.title}</p>
                     )}
                   </div>
                 </Link>
@@ -499,17 +512,17 @@ export default async function CourseLandingPage({
             <Link href={`/courses/${course.id}/chapters/${playChapter.id}`}>
               <Play className="h-4 w-4 fill-current" />
               {ctaLabel}
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4 rtl:rotate-180" />
             </Link>
           </Button>
         ) : (
           <div className="flex items-center gap-3">
             <p className="shrink-0 font-serif text-lg font-semibold text-foreground">
-              {isFreeCourse ? "Free" : formatPrice(course.price!)}
+              {isFreeCourse ? t.common.free : price}
             </p>
             <Button asChild size="lg" variant="soft" className="h-12 flex-1 text-base">
               <a href={ENROLL_CONTACT} target="_blank" rel="noopener noreferrer">
-                Enroll now
+                {t.course.enrollNow}
               </a>
             </Button>
           </div>

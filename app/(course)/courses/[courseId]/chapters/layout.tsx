@@ -69,7 +69,7 @@ const CourseLayout = async ({
         <div className="h-full">
             {/* sticky (not fixed): in-app browsers (e.g. Telegram on iOS) misplace
                 fixed elements when their collapsing top bar resizes the viewport */}
-            <div className="md:pl-80 sticky top-0 w-full z-50 bg-sidebar pt-[env(safe-area-inset-top,0px)] h-[calc(80px+env(safe-area-inset-top,0px))]">
+            <div className="md:ps-80 sticky top-0 w-full z-50 bg-sidebar pt-[env(safe-area-inset-top,0px)] h-[calc(80px+env(safe-area-inset-top,0px))]">
                 <CourseNavbar />
             </div>
             {/* Desktop: chapters in a fixed side rail */}
@@ -78,10 +78,10 @@ const CourseLayout = async ({
               course={course}
               progressCount={progressCount}
               purchase={purchase}
-              className="h-full rounded-none border-0 border-r border-border bg-background overflow-y-auto shadow-sm"
+              className="h-full rounded-none border-0 border-e border-border bg-background overflow-y-auto shadow-sm"
               />
             </div>
-            <main className="md:pl-80 h-full">
+            <main className="md:ps-80 h-full">
             {children}
             {/* Mobile: chapters below the course content; skeleton until the
                 chapter's video player is ready (desktop side rail is unaffected) */}

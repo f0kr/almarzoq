@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Course } from '@prisma/client'
 import { formatPrice } from '@/lib/format'
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface PriceFormProps {
 initialData: Course,
@@ -41,6 +42,7 @@ export default function PriceForm({
     }
 
     const router = useRouter()
+    const { t, locale } = useI18n()
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -55,12 +57,12 @@ export default function PriceForm({
         try{
             const payload = isFreeCourse ? { price: 0 } : values
             await axios.patch(`/api/courses/${courseId}`, payload)
-            toast.success('Course price updated successfully.')
+            toast.success(t.teacher.courseUpdated)
             toggleEditing()
             router.refresh()
             
         }catch (error) {
-            toast.error('Something went wrong.')
+            toast.error(t.common.somethingWentWrong)
             console.log(error)
         }
     }
@@ -68,19 +70,19 @@ export default function PriceForm({
     return(
         <div className='mt-6 border border-beige bg-card rounded-2xl p-4'>
             <div className='font-medium flex items-center justify-between'>
-              Course Price
+              {t.teacher.coursePrice}
               <Button
               onClick={toggleEditing}
               variant="ghost"
               disabled={isFreeCourse || isChaptersEmpty}
               >
                 {isEditing && (
-                    <>Cancel</>
+                    <>{t.common.cancel}</>
                 )}
                 {!isEditing && (
                     <>
-                    <Pencil className='h-4 w-4 mr-2'/>
-                    Edit price
+                    <Pencil className='h-4 w-4 me-2'/>
+                    {t.teacher.editPrice}
                     </>
                 )}
               </Button>
@@ -89,7 +91,7 @@ export default function PriceForm({
                 <p className={cn(
                     "text-sm mt-2",
                     !initialData.price && !isFreeCourse && "text-muted-foreground italic"
-                )}>{isChaptersEmpty ? "Please create chapters first" : isFreeCourse ? "Free" : initialData.price != null ? formatPrice(initialData.price) : "No price set"}
+                )}>{isChaptersEmpty ? t.teacher.createChaptersFirst : isFreeCourse ? t.common.free : initialData.price != null ? formatPrice(initialData.price, locale) : t.teacher.noPrice}
                 </p>
             )}
             {isEditing && (
@@ -101,13 +103,13 @@ export default function PriceForm({
                         render={({field}) => (
                             <FormItem>
                                 <FormControl>
-                                    <Input type='number' step="0.01" disabled={isSubmitting} placeholder='Set a Price' {...field}/>
+                                    <Input type='number' step="0.01" disabled={isSubmitting} placeholder={t.teacher.setPrice} {...field}/>
                                 </FormControl>
                                 <FormMessage/>
                             </FormItem>
                         )}/>
                            <div className='flex items-center gap-x-2'>
-                           <Button disabled={!isValid || isSubmitting} type='submit'>Save</Button>
+                           <Button disabled={!isValid || isSubmitting} type='submit'>{t.common.save}</Button>
                            </div>
                     </form>
                 </Form>

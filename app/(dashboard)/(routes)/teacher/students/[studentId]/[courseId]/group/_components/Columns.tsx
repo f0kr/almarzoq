@@ -6,6 +6,7 @@ import axios from "axios"
 import { ArrowUpDown, Edit } from "lucide-react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
+import { T } from "@/components/i18n/T"
 
 export type Group = {
   id: string
@@ -25,8 +26,8 @@ export const columns: ColumnDef<Group>[] = [
             variant="ghost"
             onClick={()=> column.toggleSorting(column.getIsSorted() === "asc")}
             >
-             Name
-             <ArrowUpDown className="ml-2 h-4 w-4"/>
+             <T get={(t) => t.teacher.col.name} />
+             <ArrowUpDown className="ms-2 h-4 w-4"/>
             </Button>
         )
     },
@@ -43,8 +44,8 @@ export const columns: ColumnDef<Group>[] = [
             variant="ghost"
             onClick={()=> column.toggleSorting(column.getIsSorted() === "asc")}
             >
-             Url
-             <ArrowUpDown className="ml-2 h-4 w-4"/>
+             <T get={(t) => t.teacher.col.url} />
+             <ArrowUpDown className="ms-2 h-4 w-4"/>
             </Button>
         )
     },
@@ -76,7 +77,7 @@ export const columns: ColumnDef<Group>[] = [
         return (
           <div className="flex items-center gap-2">
             <Button size="sm" onClick={handleAdd}>
-              Add student
+              <T get={(t) => t.teacher.addStudent} />
             </Button>
           </div>
         )

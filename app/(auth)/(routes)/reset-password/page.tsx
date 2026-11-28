@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useMemo, useState, Suspense } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -11,33 +11,39 @@ import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import { AuthCard } from "@/components/auth/AuthCard";
 import { useSession } from "@/components/providers/SessionProvider";
+import { useI18n } from "@/components/providers/I18nProvider";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
 
-const formSchema = z
-  .object({
-    newPassword: z.string().min(8, "Password must be at least 8 characters"),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
+const buildSchema = (t: Dictionary) =>
+  z
+    .object({
+      newPassword: z.string().min(8, t.auth.passwordMin),
+      confirmPassword: z.string(),
+    })
+    .refine((data) => data.newPassword === data.confirmPassword, {
+      message: t.auth.passwordsMismatch,
+      path: ["confirmPassword"],
+    });
+type FormValues = z.infer<ReturnType<typeof buildSchema>>;
 
 function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { refresh } = useSession();
+  const { t } = useI18n();
+  const formSchema = useMemo(() => buildSchema(t), [t]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const token = searchParams.get("token");
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: { newPassword: "", confirmPassword: "" },
   });
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+  const onSubmit = async (values: FormValues) => {
     if (!token) {
-      toast.error("This reset link is invalid or has expired.");
+      toast.error(t.auth.resetInvalid);
       return;
     }
     setIsSubmitting(true);
@@ -49,15 +55,15 @@ function ResetPasswordForm() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error ?? "Something went wrong");
+        toast.error(data.error ?? t.common.somethingWentWrong);
         return;
       }
-      toast.success("Password updated");
+      toast.success(t.profile.passwordUpdated);
       await refresh();
       router.push("/dashboard");
       router.refresh();
     } catch {
-      toast.error("Something went wrong");
+      toast.error(t.common.somethingWentWrong);
     } finally {
       setIsSubmitting(false);
     }
@@ -65,10 +71,10 @@ function ResetPasswordForm() {
 
   if (!token) {
     return (
-      <AuthCard title="Invalid link" subtitle="This password reset link is invalid or has expired">
+      <AuthCard title={t.auth.invalidLink} subtitle={t.auth.invalidLinkSubtitle}>
         <p className="text-center text-sm text-muted-foreground">
           <Link href="/forgot-password" className="font-semibold text-clay hover:underline">
-            Request a new link
+            {t.auth.requestNewLink}
           </Link>
         </p>
       </AuthCard>
@@ -76,11 +82,11 @@ function ResetPasswordForm() {
   }
 
   return (
-    <AuthCard title="Set a new password" subtitle="Choose a new password for your account">
+    <AuthCard title={t.auth.newPasswordTitle} subtitle={t.auth.newPasswordSubtitle}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <div>
           <PasswordInput
-            placeholder="New password"
+            placeholder={t.profile.newPassword}
             autoComplete="new-password"
             disabled={isSubmitting}
             {...form.register("newPassword")}
@@ -93,7 +99,7 @@ function ResetPasswordForm() {
         </div>
         <div>
           <PasswordInput
-            placeholder="Confirm new password"
+            placeholder={t.profile.confirmNewPassword}
             autoComplete="new-password"
             disabled={isSubmitting}
             {...form.register("confirmPassword")}
@@ -105,7 +111,7 @@ function ResetPasswordForm() {
           )}
         </div>
         <Button type="submit" className="w-full rounded-full" disabled={isSubmitting}>
-          {isSubmitting ? "Updating…" : "Update password"}
+          {isSubmitting ? t.auth.updating : t.profile.updatePassword}
         </Button>
       </form>
     </AuthCard>

@@ -7,6 +7,7 @@ import { Trash } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import toast from "react-hot-toast"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 
 interface MasterDeleteProps {
@@ -16,6 +17,7 @@ interface MasterDeleteProps {
 export const MasterDelete = ({ masterId }: MasterDeleteProps) => {
 
     const router = useRouter()
+    const { t } = useI18n()
 
     const [isLoading, setIsLoading] = useState(false)
 
@@ -24,12 +26,12 @@ export const MasterDelete = ({ masterId }: MasterDeleteProps) => {
             setIsLoading(true)
 
             await axios.delete(`/api/masters/${masterId}/`)
-            toast.success("Master deleted")
+            toast.success(t.teacher.masterDeleted)
 
             router.refresh()
         }catch(error){
             console.log(error)
-            toast.error("Something went wrong")
+            toast.error(t.common.somethingWentWrong)
         }finally{
             setIsLoading(false)
         }

@@ -14,6 +14,8 @@ import { CourseProgressButton } from "./_components/CourseProgressButton";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
 import { SignInButton } from "@/components/auth/SignInButton";
+import { getI18n } from "@/lib/i18n/server";
+import { langAttrs } from "@/lib/lang";
 
 const TelegramIcon = () => (
   <svg
@@ -51,6 +53,7 @@ export async function generateMetadata({
   params: Promise<{ courseId: string; chapterId: string }>;
 }): Promise<Metadata> {
   const { courseId, chapterId } = await params;
+  const { t } = await getI18n();
 
   const chapter = await db.chapter.findFirst({
     where: { id: chapterId, courseId, isPublished: true },
@@ -64,14 +67,14 @@ export async function generateMetadata({
   });
 
   if (!chapter) {
-    return { title: "Lesson not found", robots: { index: false, follow: false } };
+    return { title: t.player.lessonNotFound, robots: { index: false, follow: false } };
   }
 
   const title = `${chapter.title.trim()} — ${chapter.course.title.trim()}`;
   const summary = plainText(chapter.description);
   const description = summary
     ? truncate(summary, 155)
-    : `${chapter.title} — a lesson from ${chapter.course.title} at Almrzoq Academy.`;
+    : t.player.metaFallback(chapter.title, chapter.course.title);
 
   // Indexing and sharing are separate concerns: a locked lesson stays out of
   // the index (below), but a link pasted into a chat still deserves a proper
@@ -119,6 +122,7 @@ export default async function ChapterId({
   params: Promise<{ courseId: string; chapterId: string }>;
 }) {
   const { userId } = await auth();
+  const { t, locale } = await getI18n();
 
   const { chapterId, courseId } = await params;
 
@@ -152,13 +156,13 @@ export default async function ChapterId({
       {userProgress?.isCompleted && (
         <Banner
           variant="success"
-          label="You've already completed this chapter"
+          label={t.player.alreadyCompleted}
         />
       )}
       {isLocked && (
         <Banner
           variant="warning"
-          label="You need to purchase this course to watch this chapter"
+          label={t.player.needPurchase}
         />
       )}
       <div className="flex flex-col max-w-4xl mx-auto px-4 pb-20 gap-4">
@@ -178,7 +182,7 @@ export default async function ChapterId({
 
         <div className="rounded-2xl border border-beige bg-card p-5">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <h2 className="font-serif text-xl font-semibold">{chapter.title}</h2>
+            <h2 {...langAttrs(chapter.title)} className="font-serif text-xl font-semibold">{chapter.title}</h2>
             {purchase && userId ? (
               <CourseProgressButton
                 chapterId={chapterId}
@@ -189,32 +193,32 @@ export default async function ChapterId({
               />
             ) : !userId && !isCourseFree ? (
               <p className="text-sm text-grey">
-                Please{" "}
+                {t.player.please}{" "}
                 <SignInButton
                   forceRedirectUrl={`/courses/${courseId}/chapters/${chapterId}`}
                   mode="modal"
                 >
                   <button className="font-semibold text-clay hover:underline">
-                    sign in
+                    {t.player.signInLower}
                   </button>
                 </SignInButton>{" "}
-                to enroll for {formatPrice(course.price!)}
+                {t.player.toEnrollFor(formatPrice(course.price!, locale))}
               </p>
             ) : !isCourseFree && userId ? (
               <a target="_blank" href="https://ig.me/m/almrzoq.academy" rel="noopener noreferrer">
                 <Button size="sm" className="w-full md:w-auto">
-                  Contact Us and Enroll for {formatPrice(course.price!)}
+                  {t.player.contactToEnroll(formatPrice(course.price!, locale))}
                 </Button>
               </a>
             ) : isCourseFree && !userId ? (
               <p className="text-sm text-grey">
-                Please{" "}
+                {t.player.please}{" "}
                 <SignInButton mode="modal">
                   <button className="font-semibold text-clay hover:underline">
-                    sign in
+                    {t.player.signInLower}
                   </button>
                 </SignInButton>{" "}
-                to track progress
+                {t.player.toTrackProgress}
               </p>
             ) : (
               <CourseProgressButton
@@ -236,7 +240,7 @@ export default async function ChapterId({
 
         {!!attachments.length && (
           <div className="rounded-2xl border border-beige bg-card p-5">
-            <h3 className="mb-3 font-serif text-lg font-semibold">Attachments</h3>
+            <h3 className="mb-3 font-serif text-lg font-semibold">{t.player.attachments}</h3>
             <div className="space-y-2">
               {attachments.map((attachment) => (
                 <a
@@ -259,7 +263,7 @@ export default async function ChapterId({
 
         {showGroup && (
           <div className="rounded-2xl border border-beige bg-card p-5">
-            <h3 className="mb-3 font-serif text-lg font-semibold">Class group</h3>
+            <h3 className="mb-3 font-serif text-lg font-semibold">{t.player.classGroup}</h3>
             <a
               href={group!.url}
               target="_blank"

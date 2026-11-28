@@ -11,16 +11,20 @@ import { Button } from "@/components/ui/button"
 import { getArticles, getJournalEditors } from "@/actions/getArticles"
 import { db } from "@/lib/db"
 import { langAttrs } from "@/lib/lang"
+import { getI18n } from "@/lib/i18n/server"
+import { intlLocale } from "@/lib/i18n/config"
+import { journalCategoryName } from "@/lib/journal/categoryName"
 
-export const metadata: Metadata = {
-  title: "Journal",
-  description:
-    "مقالات يكتبها فنانون ومتعلمون في أكاديمية المرزوق عن الرسم والتصوير والفن الرقمي — Articles on drawing, painting and digital art from the Almrzoq Academy community.",
-  alternates: { canonical: "/journal" },
-  openGraph: { title: "Almrzoq Journal", url: "/journal", type: "website" },
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n()
+  return {
+    title: t.nav.journal,
+    description:
+      "مقالات يكتبها فنانون ومتعلمون في أكاديمية المرزوق عن الرسم والتصوير والفن الرقمي — Articles on drawing, painting and digital art from the Almrzoq Academy community.",
+    alternates: { canonical: "/journal" },
+    openGraph: { title: t.journal.brand, url: "/journal", type: "website" },
+  }
 }
-
-const dateFormat = new Intl.DateTimeFormat("ar", { dateStyle: "long" })
 
 export default async function JournalPage({
   searchParams,
@@ -34,6 +38,8 @@ export default async function JournalPage({
   }>
 }>) {
   const sp = await searchParams
+  const { t, locale } = await getI18n()
+  const dateFormat = new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: "long" })
 
   const [articles, categories, editors] = await Promise.all([
     getArticles({
@@ -58,17 +64,16 @@ export default async function JournalPage({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-serif text-3xl font-semibold text-foreground md:text-4xl">
-            The Journal
+            {t.journal.heading}
           </h1>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            Writing from the academy&apos;s community — on technique, materials, and the
-            practice of making art.
+            {t.journal.lede}
           </p>
         </div>
         <Button asChild variant="soft">
           <Link href="/journal/submit">
-            <PenLine className="mr-1.5 h-4 w-4" />
-            Write an article
+            <PenLine className="me-1.5 h-4 w-4" />
+            {t.journal.writeArticle}
           </Link>
         </Button>
       </div>
@@ -82,13 +87,13 @@ export default async function JournalPage({
       {articles.length === 0 ? (
         <p className="mt-10 rounded-2xl border border-dashed border-stone bg-paper p-10 text-center text-sm text-muted-foreground">
           {filtered
-            ? "No articles match these filters."
-            : "No articles published yet — yours could be the first."}
+            ? t.journal.noMatch
+            : t.journal.noneYet}
         </p>
       ) : (
         <>
           <p className="mt-6 text-xs text-muted-foreground">
-            {articles.length} {articles.length === 1 ? "article" : "articles"}
+            {t.journal.articleCount(articles.length)}
           </p>
           <ul className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {articles.map((article) => (
@@ -105,9 +110,9 @@ export default async function JournalPage({
                     {article.category && (
                       <Badge
                         variant="category"
-                        className="absolute left-3 top-3 max-w-[calc(100%-1.5rem)] truncate"
+                        className="absolute start-3 top-3 max-w-[calc(100%-1.5rem)] truncate"
                       >
-                        {article.category.nameAr ?? article.category.name}
+                        {journalCategoryName(article.category, locale)}
                       </Badge>
                     )}
                   </CoverImage>
@@ -136,13 +141,13 @@ export default async function JournalPage({
                         avatarUrl={article.author.avatarUrl}
                         size={28}
                       />
-                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
+                      <span {...langAttrs(article.author.displayName)} className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
                         {article.author.displayName}
                       </span>
                       {article.readingMinutes && (
                         <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                           <Clock className="h-3 w-3" />
-                          {article.readingMinutes}
+                          {t.journal.minutes(article.readingMinutes)}
                         </span>
                       )}
                       <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
@@ -152,7 +157,7 @@ export default async function JournalPage({
                     </div>
 
                     {article.publishedAt && (
-                      <p dir="rtl" className="mt-1 text-[11px] text-muted-foreground">
+                      <p className="mt-1 text-[11px] text-muted-foreground">
                         {dateFormat.format(article.publishedAt)}
                       </p>
                     )}

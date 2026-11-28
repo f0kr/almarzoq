@@ -3,6 +3,8 @@
 import * as React from "react"
 import * as LabelPrimitive from "@radix-ui/react-label"
 import { Slot } from "@radix-ui/react-slot"
+import { useI18n } from "@/components/providers/I18nProvider"
+import { resolveMessage } from "@/lib/i18n/config"
 import {
   Controller,
   FormProvider,
@@ -137,7 +139,8 @@ function FormDescription({ className, ...props }: React.ComponentProps<"p">) {
 
 function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
   const { error, formMessageId } = useFormField()
-  const body = error ? String(error?.message ?? "") : props.children
+  const { t } = useI18n()
+  const body = error ? resolveMessage(t, String(error?.message ?? "")) : props.children
 
   if (!body) {
     return null

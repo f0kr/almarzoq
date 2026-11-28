@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Playfair_Display, Geist_Mono } from "next/font/google";
+import { Inter, Playfair_Display, Geist_Mono, IBM_Plex_Sans_Arabic, Noto_Naskh_Arabic } from "next/font/google";
 import "./globals.css";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import ToasterProvider from "@/components/providers/ToasterProvider";
 import { ConfettiProvider } from "@/components/providers/ConfettiProvider";
+import { I18nProvider } from "@/components/providers/I18nProvider";
+import { getI18n } from "@/lib/i18n/server";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -19,6 +21,23 @@ const playfair = Playfair_Display({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+// Arabic companions to Inter / Playfair. They sit *behind* the Latin faces in
+// the font stacks (globals.css), so Latin glyphs still come from Inter and
+// Playfair while Arabic glyphs — course titles in English mode, everything in
+// Arabic mode — get a designed face instead of the system fallback.
+const plexArabic = IBM_Plex_Sans_Arabic({
+  variable: "--font-arabic-sans",
+  subsets: ["arabic"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const naskhArabic = Noto_Naskh_Arabic({
+  variable: "--font-arabic-serif",
+  subsets: ["arabic"],
+  display: "swap",
 });
 
 
@@ -40,43 +59,50 @@ const SITE_NAME = "Almrzoq Academy";
 const SITE_DESCRIPTION =
   "Structured online courses in drawing, painting and digital art — taught by working professional artists. Learn at your own pace and build a portfolio you are proud of.";
 
-export const metadata: Metadata = {
-  title: {
-    default: "Almrzoq Academy - Master Art with professionals",
-    template: `%s | ${SITE_NAME}`,
-  },
-  description: SITE_DESCRIPTION,
-  applicationName: SITE_NAME,
-  metadataBase: new URL("https://www.almrzoq.academy"),
-  alternates: {
-    canonical: "/",
-  },
-  openGraph: {
-    title: "Almrzoq Academy - Master Art with professionals",
-    description: SITE_DESCRIPTION,
-    // The page URL, not the image — Next resolves opengraph-image.jpg itself.
-    url: "/",
-    siteName: SITE_NAME,
-    locale: "en_US",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Almrzoq Academy - Master Art with professionals",
-    description: SITE_DESCRIPTION,
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
+export async function generateMetadata(): Promise<Metadata> {
+  const { t, locale } = await getI18n();
+  const title = t.meta.siteTitle;
+  const description = t.meta.siteDescription;
+
+  return {
+    title: {
+      default: title,
+      template: `%s | ${t.meta.siteName}`,
+    },
+    description,
+    applicationName: t.meta.siteName,
+    metadataBase: new URL("https://www.almrzoq.academy"),
+    alternates: {
+      canonical: "/",
+    },
+    openGraph: {
+      title,
+      description,
+      // The page URL, not the image — Next resolves opengraph-image.jpg itself.
+      url: "/",
+      siteName: t.meta.siteName,
+      locale: locale === "ar" ? "ar_AR" : "en_US",
+      alternateLocale: locale === "ar" ? ["en_US"] : ["ar_AR"],
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+    robots: {
       index: true,
       follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-video-preview": -1,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
     },
-  },
-};
+  };
+}
 
 // Site-wide identity for rich results. Rendered once in the root layout so
 // every page inherits it.
@@ -99,7 +125,7 @@ const websiteJsonLd = {
   "@type": "WebSite",
   name: SITE_NAME,
   url: "https://www.almrzoq.academy",
-  // Courses are taught in Arabic; the site chrome is English.
+  // Courses are taught in Arabic; the site chrome is English or Arabic.
   inLanguage: ["ar", "en"],
   potentialAction: {
     "@type": "SearchAction",
@@ -111,16 +137,18 @@ const websiteJsonLd = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { locale, dir } = await getI18n();
+
   return (
     <SessionProvider>
-    <html lang="en">
+    <html lang={locale} dir={dir}>
       <body
-        className={`${inter.variable} ${playfair.variable} ${geistMono.variable}  antialiased`}
+        className={`${inter.variable} ${playfair.variable} ${geistMono.variable} ${plexArabic.variable} ${naskhArabic.variable} antialiased`}
       >
         <script
           type="application/ld+json"
@@ -128,9 +156,11 @@ export default function RootLayout({
             __html: JSON.stringify([organizationJsonLd, websiteJsonLd]),
           }}
         />
+        <I18nProvider locale={locale}>
         <ConfettiProvider/>
         <ToasterProvider/>
         {children}
+        </I18nProvider>
       </body>
     </html>
     </SessionProvider>

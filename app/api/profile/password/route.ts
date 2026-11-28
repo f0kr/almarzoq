@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
 import { db } from "@/lib/db";
+import { getI18n } from "@/lib/i18n/server";
 import { auth, hashPassword, verifyPassword } from "@/lib/auth";
 
 const passwordSchema = z.object({
@@ -9,6 +10,7 @@ const passwordSchema = z.object({
 });
 
 export async function PATCH(req: Request) {
+    const { t } = await getI18n();
     try {
         const { userId } = await auth();
         if (!userId) {
@@ -35,14 +37,14 @@ export async function PATCH(req: Request) {
         if (user.passwordHash) {
             if (!currentPassword) {
                 return NextResponse.json(
-                    { message: "Current password is required" },
+                    { message: t.profile.currentRequired },
                     { status: 400 }
                 );
             }
             const valid = await verifyPassword(currentPassword, user.passwordHash);
             if (!valid) {
                 return NextResponse.json(
-                    { message: "Current password is incorrect" },
+                    { message: t.profile.apiCurrentIncorrect },
                     { status: 400 }
                 );
             }

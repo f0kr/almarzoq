@@ -6,6 +6,7 @@ import { CoursesList } from "@/components/CoursesList";
 import { SearchInput } from "@/components/SearchInput";
 import { Hero } from "@/components/Hero";
 import { Suspense } from "react";
+import { getI18n } from "@/lib/i18n/server";
 
 interface SearchPageProps {
   searchParams: Promise<{
@@ -20,6 +21,7 @@ export default async function SearchPage({
 
   const {userId} = await auth()
   const sp = await searchParams
+  const { t } = await getI18n()
 
     const categories = await db.category.findMany({
         orderBy: {
@@ -38,15 +40,15 @@ export default async function SearchPage({
       ) : (
         <div className="px-6 pt-8 pb-2">
           <h1 className="font-serif font-semibold text-2xl md:text-3xl mb-1">
-           <em className="text-primary">Learn</em> the rules, then break them.
+            {t.home.welcomeTitleA}<em className="text-primary">{t.home.welcomeTitleArt}</em>{t.home.welcomeTitleB}
           </h1>
           <p className="text-sm text-grey">
-            Pick up where you left off, or explore something new.
+            {t.home.welcomeLede}
           </p>
         </div>
       )}
       <div className="px-6 pt-6 md:hidden md:mb-0 block">
-        <Suspense fallback={<div>Loading...</div>}>
+        <Suspense fallback={<div>{t.common.loading}</div>}>
           <SearchInput />
         </Suspense>
       </div>

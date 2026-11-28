@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/form";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 interface PasswordFormProps {
     /** Google-only accounts have no password yet and set one without the old value. */
@@ -25,21 +26,22 @@ interface PasswordFormProps {
 }
 
 export default function PasswordForm({ hasPassword, email }: PasswordFormProps) {
+    const { t } = useI18n();
     const formSchema = z
         .object({
             currentPassword: z.string(),
             newPassword: z
                 .string()
-                .min(8, "Password must be at least 8 characters")
+                .min(8, t.auth.passwordMin)
                 .max(72),
             confirmPassword: z.string(),
         })
         .refine((data) => !hasPassword || data.currentPassword.length > 0, {
-            message: "Current password is required",
+            message: t.profile.currentRequired,
             path: ["currentPassword"],
         })
         .refine((data) => data.newPassword === data.confirmPassword, {
-            message: "Passwords do not match",
+            message: t.auth.passwordsMismatch,
             path: ["confirmPassword"],
         });
 
@@ -62,13 +64,13 @@ export default function PasswordForm({ hasPassword, email }: PasswordFormProps) 
                 ...(hasPassword && { currentPassword: values.currentPassword }),
                 newPassword: values.newPassword,
             });
-            toast.success(hasPassword ? "Password updated" : "Password set");
+            toast.success(hasPassword ? t.profile.passwordUpdated : t.profile.passwordSet);
             form.reset();
         } catch (error) {
             const message = axios.isAxiosError(error)
                 ? error.response?.data?.message
                 : null;
-            toast.error(message ?? "Something went wrong");
+            toast.error(message ?? t.common.somethingWentWrong);
         }
     };
 
@@ -77,8 +79,7 @@ export default function PasswordForm({ hasPassword, email }: PasswordFormProps) 
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
                 {!hasPassword && (
                     <p className="rounded-xl border border-beige bg-paper px-4 py-3 text-sm text-grey">
-                        You signed up with Google. Set a password to also sign in with
-                        your email address.
+                        {t.profile.googleNoPassword}
                     </p>
                 )}
 
@@ -89,7 +90,7 @@ export default function PasswordForm({ hasPassword, email }: PasswordFormProps) 
                             name="currentPassword"
                             render={({ field }) => (
                                 <FormItem className="sm:col-span-2">
-                                    <FormLabel>Current password</FormLabel>
+                                    <FormLabel>{t.profile.currentPassword}</FormLabel>
                                     <FormControl>
                                         <PasswordInput
                                             autoComplete="current-password"
@@ -99,12 +100,12 @@ export default function PasswordForm({ hasPassword, email }: PasswordFormProps) 
                                     </FormControl>
                                     <FormMessage />
                                     <p className="text-xs text-grey">
-                                        Forgot your current password?{" "}
+                                        {t.profile.forgotCurrent}{" "}
                                         <Link
                                             href={`/forgot-password?email=${encodeURIComponent(email)}`}
                                             className="font-semibold text-clay hover:underline"
                                         >
-                                            Reset it
+                                            {t.profile.resetIt}
                                         </Link>
                                     </p>
                                 </FormItem>
@@ -117,7 +118,7 @@ export default function PasswordForm({ hasPassword, email }: PasswordFormProps) 
                         name="newPassword"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>New password</FormLabel>
+                                <FormLabel>{t.profile.newPassword}</FormLabel>
                                 <FormControl>
                                     <PasswordInput
                                         autoComplete="new-password"
@@ -135,7 +136,7 @@ export default function PasswordForm({ hasPassword, email }: PasswordFormProps) 
                         name="confirmPassword"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Confirm new password</FormLabel>
+                                <FormLabel>{t.profile.confirmNewPassword}</FormLabel>
                                 <FormControl>
                                     <PasswordInput
                                         autoComplete="new-password"
@@ -150,8 +151,8 @@ export default function PasswordForm({ hasPassword, email }: PasswordFormProps) 
                 </div>
 
                 <Button type="submit" variant="soft" disabled={isSubmitting}>
-                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    {hasPassword ? "Update password" : "Set password"}
+                    {isSubmitting && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+                    {hasPassword ? t.profile.updatePassword : t.profile.setPassword}
                 </Button>
             </form>
         </Form>

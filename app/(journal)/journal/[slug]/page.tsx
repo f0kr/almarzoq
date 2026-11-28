@@ -12,10 +12,12 @@ import { Button } from "@/components/ui/button"
 import { db } from "@/lib/db"
 import { liveArticleWhere } from "@/lib/journal/published"
 import { detectLang, langAttrs } from "@/lib/lang"
+import { getI18n } from "@/lib/i18n/server"
+import { intlLocale } from "@/lib/i18n/config"
+import { journalCategoryName } from "@/lib/journal/categoryName"
 
 const BASE_URL = "https://www.almrzoq.academy"
 
-const dateFormat = new Intl.DateTimeFormat("ar", { dateStyle: "long" })
 
 /** Only a live article is readable; a scheduled one must 404 until its date. */
 async function getPublishedArticle(slug: string) {
@@ -34,9 +36,10 @@ export async function generateMetadata({
 }: Readonly<{ params: Promise<{ slug: string }> }>): Promise<Metadata> {
   const { slug } = await params
   const article = await getPublishedArticle(slug)
+  const { t } = await getI18n()
 
   if (!article) {
-    return { title: "Article not found", robots: { index: false, follow: false } }
+    return { title: t.journal.notFound, robots: { index: false, follow: false } }
   }
 
   const description = article.excerpt ?? undefined
@@ -72,6 +75,8 @@ export default async function ArticlePage({
 
   if (!article) notFound()
 
+  const { t, locale } = await getI18n()
+  const dateFormat = new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: "long" })
   const { author } = article
 
   const jsonLd = {
@@ -107,13 +112,13 @@ export default async function ArticlePage({
       <article className="mx-auto max-w-3xl px-4 py-8 md:py-10">
         <Button asChild variant="ghost" size="sm" className="mb-6">
           <Link href="/journal">
-            <ArrowLeft className="mr-1.5 h-4 w-4" />
-            All articles
+            <ArrowLeft className="me-1.5 h-4 w-4 rtl:rotate-180" />
+            {t.journal.allArticles}
           </Link>
         </Button>
 
         {article.category && (
-          <Badge variant="clay">{article.category.nameAr ?? article.category.name}</Badge>
+          <Badge variant="clay">{journalCategoryName(article.category, locale)}</Badge>
         )}
 
         <h1
@@ -128,7 +133,7 @@ export default async function ArticlePage({
           <AuthorAvatar name={author.displayName} avatarUrl={author.avatarUrl} size={44} />
 
           <div className="min-w-0 flex-1">
-            <p className="font-semibold text-foreground">
+            <p {...langAttrs(author.displayName)} className="font-semibold text-foreground">
               {author.teacherId ? (
                 <Link
                   href={`/masters/${author.teacherId}`}
@@ -140,12 +145,12 @@ export default async function ArticlePage({
                 author.displayName
               )}
               {author.teacherId && (
-                <Badge variant="sage" className="ml-2 text-[10px]">
-                  Academy master
+                <Badge variant="sage" className="ms-2 text-[10px]">
+                  {t.journal.academyMaster}
                 </Badge>
               )}
             </p>
-            <p dir="rtl" className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {article.publishedAt && dateFormat.format(article.publishedAt)}
             </p>
           </div>
@@ -166,7 +171,7 @@ export default async function ArticlePage({
               </Button>
             )}
             {author.website && (
-              <Button asChild size="icon" variant="ghost" aria-label="Website">
+              <Button asChild size="icon" variant="ghost" aria-label={t.masterProfile.website}>
                 <a href={author.website} target="_blank" rel="noopener noreferrer nofollow">
                   <Globe className="h-4 w-4" />
                 </a>
@@ -178,7 +183,7 @@ export default async function ArticlePage({
             {article.readingMinutes && (
               <span className="flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5" />
-                {article.readingMinutes} min
+                {t.journal.minutes(article.readingMinutes)}
               </span>
             )}
             <span className="flex items-center gap-1">
@@ -215,7 +220,7 @@ export default async function ArticlePage({
 
         {article.resources.length > 0 && (
           <section dir="rtl" lang="ar" className="mt-10 rounded-2xl border border-beige bg-paper p-5">
-            <h2 className="font-serif text-lg font-semibold text-foreground">المصادر</h2>
+            <h2 lang={locale} className="font-serif text-lg font-semibold text-foreground">{t.journal.resources}</h2>
             <ul className="mt-3 space-y-2">
               {article.resources.map((resource) => (
                 <li key={resource.id} className="flex items-start gap-2 text-sm">
@@ -238,7 +243,7 @@ export default async function ArticlePage({
           <section className="mt-8 flex gap-4 rounded-2xl border border-beige bg-card p-5">
             <AuthorAvatar name={author.displayName} avatarUrl={author.avatarUrl} size={52} />
             <div>
-              <p className="font-semibold text-foreground">{author.displayName}</p>
+              <p {...langAttrs(author.displayName)} className="font-semibold text-foreground">{author.displayName}</p>
               <p dir="rtl" lang="ar" className="bidi-plaintext mt-1 text-sm leading-7 text-muted-foreground">
                 {author.bio}
               </p>

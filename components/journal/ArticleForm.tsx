@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 export type ArticleFormCategory = { id: string; name: string; nameAr: string | null }
 export type ArticleFormTeacher = { id: string; name: string }
@@ -57,6 +58,8 @@ const NO_TEACHER = "__none__"
 
 export function ArticleForm({ initial, categories, teachers }: ArticleFormProps) {
   const router = useRouter()
+  const { t } = useI18n()
+  const f = t.journalForm
 
   const [title, setTitle] = useState(initial.title)
   const [coverUrl, setCoverUrl] = useState(initial.coverUrl)
@@ -83,7 +86,7 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
 
   const save = async (action: "draft" | "submit") => {
     if (action === "submit" && !acceptedTerms) {
-      toast.error("You must accept the publishing declaration before submitting")
+      toast.error(f.mustAccept)
       return
     }
 
@@ -115,13 +118,13 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
         await axios.post("/api/journal/articles", payload)
       }
 
-      toast.success(action === "submit" ? "Sent for review" : "Draft saved")
+      toast.success(action === "submit" ? f.sentForReview : f.draftSaved)
       router.push("/journal/mine")
       router.refresh()
     } catch (error) {
       // The API answers in Arabic with the specific problem — show that, not a
       // generic failure.
-      toast.error(apiErrorMessage(error, "Couldn't save. Try again."))
+      toast.error(apiErrorMessage(error, f.saveFailed))
       console.log(error)
     } finally {
       setBusy(null)
@@ -132,9 +135,9 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
     <div className="space-y-8">
       {/* --- The article ------------------------------------------------- */}
       <section className="space-y-5 rounded-2xl border border-beige bg-card p-5">
-        <h2 className="font-serif text-lg font-semibold">The article</h2>
+        <h2 className="font-serif text-lg font-semibold">{f.theArticle}</h2>
 
-        <Field label="Title" hint="Written in Arabic — this is the headline readers see.">
+        <Field label={f.title} hint={f.titleHint}>
           <Input
             dir="rtl"
             lang="ar"
@@ -146,8 +149,8 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
         </Field>
 
         <Field
-          label="Cover image"
-          hint="Any shape works — it is fitted into the frame, never cropped. Optional, but articles with a cover get read more."
+          label={f.cover}
+          hint={f.coverHint}
         >
           {coverUrl ? (
             // Framed exactly as the journal will frame it, so the author sees
@@ -162,8 +165,8 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
                 type="button"
                 size="icon"
                 variant="ghost"
-                aria-label="Remove cover"
-                className="absolute right-2 top-2 bg-card"
+                aria-label={f.removeCover}
+                className="absolute end-2 top-2 bg-card"
                 onClick={() => {
                   setCoverUrl(null)
                   setCoverKey(null)
@@ -179,16 +182,16 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
                 if (!url) return
                 setCoverUrl(url)
                 setCoverKey(key ?? null)
-                toast.success("Cover uploaded")
+                toast.success(f.coverUploaded)
               }}
             />
           )}
         </Field>
 
-        <Field label="Category">
+        <Field label={f.category}>
           <Select value={categoryId} onValueChange={setCategoryId}>
             <SelectTrigger>
-              <SelectValue placeholder="Choose a category" />
+              <SelectValue placeholder={f.chooseCategory} />
             </SelectTrigger>
             <SelectContent>
               {categories.map((category) => (
@@ -197,7 +200,7 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
                   {category.nameAr ? ` · ${category.nameAr}` : ""}
                 </SelectItem>
               ))}
-              <SelectItem value={OTHER}>Other…</SelectItem>
+              <SelectItem value={OTHER}>{f.other}</SelectItem>
             </SelectContent>
           </Select>
 
@@ -213,7 +216,7 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
           )}
         </Field>
 
-        <Field label="Body">
+        <Field label={f.body}>
           <ArticleEditor value={contentHtml} onChange={setContentHtml} disabled={busy !== null} />
         </Field>
       </section>
@@ -222,9 +225,9 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
       <section className="space-y-4 rounded-2xl border border-beige bg-card p-5">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-serif text-lg font-semibold">Resources</h2>
+            <h2 className="font-serif text-lg font-semibold">{t.journal.resources}</h2>
             <p className="text-sm text-muted-foreground">
-              Sources, references or further reading. Optional.
+              {f.resourcesHint}
             </p>
           </div>
           <Button
@@ -232,13 +235,13 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
             variant="ghost"
             onClick={() => setResources((rows) => [...rows, { label: "", url: "" }])}
           >
-            <Plus className="mr-1 h-4 w-4" />
-            Add
+            <Plus className="me-1 h-4 w-4" />
+            {f.add}
           </Button>
         </div>
 
         {resources.length === 0 && (
-          <p className="text-sm italic text-muted-foreground">No resources added.</p>
+          <p className="text-sm italic text-muted-foreground">{f.noResources}</p>
         )}
 
         {resources.map((resource, index) => (
@@ -258,6 +261,7 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
             <Input
               value={resource.url}
               placeholder="https://…"
+              type="url"
               onChange={(e) =>
                 setResources((rows) =>
                   rows.map((row, i) => (i === index ? { ...row, url: e.target.value } : row))
@@ -269,7 +273,7 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
               type="button"
               size="icon"
               variant="ghost"
-              aria-label="Remove resource"
+              aria-label={f.removeResource}
               onClick={() => setResources((rows) => rows.filter((_, i) => i !== index))}
             >
               <Trash2 className="h-4 w-4 text-destructive" />
@@ -281,10 +285,9 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
       {/* --- The byline --------------------------------------------------- */}
       <section className="space-y-5 rounded-2xl border border-beige bg-card p-5">
         <div>
-          <h2 className="font-serif text-lg font-semibold">About you</h2>
+          <h2 className="font-serif text-lg font-semibold">{f.aboutYou}</h2>
           <p className="text-sm text-muted-foreground">
-            This is the byline on the article. It is saved to your editor profile and reused
-            next time.
+            {f.aboutYouHint}
           </p>
         </div>
 
@@ -299,7 +302,7 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
             )}
           </div>
           <div className="flex-1">
-            <Field label="Name shown on the article">
+            <Field label={f.displayName}>
               <Input
                 dir="rtl"
                 lang="ar"
@@ -312,13 +315,13 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
         </div>
 
         <Field
-          label="Profile picture"
-          hint="Optional. Without one we use your account picture, then your initial."
+          label={f.picture}
+          hint={f.pictureHint}
         >
           {avatarUrl ? (
             <Button type="button" variant="ghost" onClick={() => setAvatarUrl(null)}>
-              <ImagePlus className="mr-2 h-4 w-4" />
-              Replace picture
+              <ImagePlus className="me-2 h-4 w-4" />
+              {f.replacePicture}
             </Button>
           ) : (
             <FileUpload
@@ -326,13 +329,13 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
               onChange={(url) => {
                 if (!url) return
                 setAvatarUrl(url)
-                toast.success("Picture uploaded")
+                toast.success(f.pictureUploaded)
               }}
             />
           )}
         </Field>
 
-        <Field label="Short bio" hint="Optional.">
+        <Field label={f.shortBio} hint={f.optional}>
           <Textarea
             dir="rtl"
             lang="ar"
@@ -358,26 +361,27 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
               placeholder="@handle"
             />
           </Field>
-          <Field label="Website">
+          <Field label={t.masterProfile.website}>
             <Input
               value={website}
               onChange={(e) => setWebsite(e.target.value)}
               placeholder="https://…"
+              type="url"
             />
           </Field>
         </div>
 
         {teachers.length > 0 && (
           <Field
-            label="Are you one of the academy's masters?"
-            hint="Links the article to your master page. The admin confirms this during review."
+            label={f.areYouMaster}
+            hint={f.areYouMasterHint}
           >
             <Select value={teacherId} onValueChange={setTeacherId}>
               <SelectTrigger>
-                <SelectValue placeholder="No" />
+                <SelectValue placeholder={f.no} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_TEACHER}>No</SelectItem>
+                <SelectItem value={NO_TEACHER}>{f.no}</SelectItem>
                 {teachers.map((teacher) => (
                   <SelectItem key={teacher.id} value={teacher.id}>
                     {teacher.name}
@@ -405,11 +409,11 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
           onClick={() => save("submit")}
         >
           {busy === "submit" ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loader2 className="me-2 h-4 w-4 animate-spin" />
           ) : (
-            <Send className="mr-2 h-4 w-4" />
+            <Send className="me-2 h-4 w-4" />
           )}
-          Submit for review
+          {f.submit}
         </Button>
         <Button
           type="button"
@@ -419,12 +423,12 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
           disabled={busy !== null}
           onClick={() => save("draft")}
         >
-          {busy === "draft" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Save draft
+          {busy === "draft" && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+          {f.saveDraft}
         </Button>
         {!acceptedTerms && (
           <p className="text-sm text-muted-foreground">
-            Accept the declaration above to submit.
+            {f.acceptToSubmit}
           </p>
         )}
       </div>

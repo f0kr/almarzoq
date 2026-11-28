@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/select"
 import { useDebounce } from "@/hooks/use-debounce"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/components/providers/I18nProvider"
+import { journalCategoryName } from "@/lib/journal/categoryName"
 
 type Category = { id: string; name: string; nameAr: string | null }
 type Editor = { id: string; displayName: string }
@@ -37,6 +39,7 @@ export function JournalFilters({
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const [isPending, startTransition] = useTransition()
+  const { t, locale } = useI18n()
 
   const [q, setQ] = useState(searchParams.get("q") ?? "")
   const debouncedQ = useDebounce(q)
@@ -89,25 +92,25 @@ export function JournalFilters({
   return (
     <div className={cn("space-y-3", isPending && "opacity-70")}>
       <div className="relative">
-        <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+        <Search className="absolute start-3 top-3 h-4 w-4 text-muted-foreground" />
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search articles, authors…"
-          className="w-full rounded-full border-beige bg-card pl-9"
+          placeholder={t.journal.searchPlaceholder}
+          className="w-full rounded-full border-beige bg-card ps-9"
         />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <Select value={categoryId} onValueChange={(value) => push({ categoryId: value === ALL ? undefined : value })}>
           <SelectTrigger className="w-full rounded-full sm:w-[190px]">
-            <SelectValue placeholder="All categories" />
+            <SelectValue placeholder={t.journal.allCategories} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>All categories</SelectItem>
+            <SelectItem value={ALL}>{t.journal.allCategories}</SelectItem>
             {categories.map((category) => (
               <SelectItem key={category.id} value={category.id}>
-                {category.nameAr ?? category.name}
+                {journalCategoryName(category, locale)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -115,10 +118,10 @@ export function JournalFilters({
 
         <Select value={editorId} onValueChange={(value) => push({ editorId: value === ALL ? undefined : value })}>
           <SelectTrigger className="w-full rounded-full sm:w-[190px]">
-            <SelectValue placeholder="All editors" />
+            <SelectValue placeholder={t.journal.allEditors} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>All editors</SelectItem>
+            <SelectItem value={ALL}>{t.journal.allEditors}</SelectItem>
             {editors.map((editor) => (
               <SelectItem key={editor.id} value={editor.id}>
                 {editor.displayName}
@@ -131,7 +134,7 @@ export function JournalFilters({
             one claiming its intrinsic width and overflowing a 360px screen. */}
         <div className="flex w-full items-center gap-2 sm:w-auto">
           <label className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted-foreground sm:flex-none">
-            From
+            {t.journal.from}
             <input
               type="date"
               value={from}
@@ -140,7 +143,7 @@ export function JournalFilters({
             />
           </label>
           <label className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted-foreground sm:flex-none">
-            To
+            {t.journal.to}
             <input
               type="date"
               value={to}
@@ -159,8 +162,8 @@ export function JournalFilters({
               startTransition(() => router.push(pathname))
             }}
           >
-            <X className="mr-1 h-3.5 w-3.5" />
-            Clear
+            <X className="me-1 h-3.5 w-3.5" />
+            {t.masters.clear}
           </Button>
         )}
       </div>

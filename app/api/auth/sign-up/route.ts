@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getI18n } from "@/lib/i18n/server";
 import { db } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
 import { createVerificationToken } from "@/lib/tokens";
@@ -12,6 +13,7 @@ const signUpSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const { t } = await getI18n();
   try {
     const body = await req.json();
     const parsed = signUpSchema.safeParse(body);
@@ -27,7 +29,7 @@ export async function POST(req: Request) {
     const existing = await db.user.findUnique({ where: { email } });
     if (existing) {
       return NextResponse.json(
-        { error: "An account with this email already exists" },
+        { error: t.auth.apiExists },
         { status: 409 }
       );
     }

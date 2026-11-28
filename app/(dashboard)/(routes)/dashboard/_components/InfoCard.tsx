@@ -1,4 +1,7 @@
+"use client"
+
 import { IconBadge } from "@/components/IconBadge"
+import { useI18n } from "@/components/providers/I18nProvider"
 import { LucideIcon } from "lucide-react";
 
 
@@ -15,6 +18,7 @@ export const InfoCard = ({
     numberOfItems,
     label,
 }: InforCardProps) => {
+    const { t } = useI18n()
     return (
         <div className="bg-card border border-beige rounded-2xl flex items-center gap-x-3.5 p-4">
           <IconBadge
@@ -26,7 +30,7 @@ export const InfoCard = ({
                 {label}
             </p>
             <p className="font-serif font-semibold text-xl">
-                {numberOfItems} {numberOfItems === 1 ? "Course" : "Courses"}
+                {t.dashboard.courses(numberOfItems)}
             </p>
           </div>
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useMemo, useState, Suspense } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -11,22 +11,26 @@ import { MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AuthCard } from "@/components/auth/AuthCard";
+import { useI18n } from "@/components/providers/I18nProvider";
 
-const formSchema = z.object({
-  email: z.string().email("Enter a valid email"),
-});
+type FormValues = { email: string };
 
 function ForgotPasswordForm() {
   const searchParams = useSearchParams();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const { t } = useI18n();
+  const formSchema = useMemo(
+    () => z.object({ email: z.string().email(t.auth.emailInvalid) }),
+    [t]
+  );
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: { email: searchParams.get("email") ?? "" },
   });
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+  const onSubmit = async (values: FormValues) => {
     setIsSubmitting(true);
     try {
       await fetch("/api/auth/forgot-password", {
@@ -36,7 +40,7 @@ function ForgotPasswordForm() {
       });
       setSentTo(values.email);
     } catch {
-      toast.error("Something went wrong");
+      toast.error(t.common.somethingWentWrong);
     } finally {
       setIsSubmitting(false);
     }
@@ -44,19 +48,18 @@ function ForgotPasswordForm() {
 
   if (sentTo) {
     return (
-      <AuthCard title="Check your email" subtitle="If an account exists, a link is on its way">
+      <AuthCard title={t.auth.checkEmail} subtitle={t.auth.linkOnWay}>
         <div className="flex flex-col items-center gap-4 text-center">
           <MailCheck className="h-10 w-10 text-clay" />
           <p className="text-sm text-muted-foreground">
-            If an account exists for{" "}
-            <span className="font-semibold text-ink">{sentTo}</span>, we sent
-            a link to reset the password. It expires in 1 hour.
+            {t.auth.resetSentA}{" "}
+            <span dir="ltr" className="font-semibold text-ink">{sentTo}</span>{t.auth.resetSentB}
           </p>
           <Link
             href="/sign-in"
             className="text-sm font-semibold text-clay hover:underline"
           >
-            Back to sign in
+            {t.auth.backToSignIn}
           </Link>
         </div>
       </AuthCard>
@@ -65,14 +68,14 @@ function ForgotPasswordForm() {
 
   return (
     <AuthCard
-      title="Forgot your password?"
-      subtitle="Enter your email and we'll send you a reset link"
+      title={t.auth.forgotTitle}
+      subtitle={t.auth.forgotSubtitle}
     >
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <div>
           <Input
             type="email"
-            placeholder="Email"
+            placeholder={t.auth.email}
             autoComplete="email"
             disabled={isSubmitting}
             {...form.register("email")}
@@ -84,12 +87,12 @@ function ForgotPasswordForm() {
           )}
         </div>
         <Button type="submit" className="w-full rounded-full" disabled={isSubmitting}>
-          {isSubmitting ? "Sending…" : "Send reset link"}
+          {isSubmitting ? t.auth.sending : t.auth.sendResetLink}
         </Button>
       </form>
       <p className="mt-6 text-center text-sm text-muted-foreground">
         <Link href="/sign-in" className="font-semibold text-clay hover:underline">
-          Back to sign in
+          {t.auth.backToSignIn}
         </Link>
       </p>
     </AuthCard>
