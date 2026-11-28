@@ -104,6 +104,7 @@ export default async function JournalPage({
                 >
                   <CoverImage
                     src={article.coverUrl}
+                    fit="cover"
                     className="aspect-[16/10]"
                     sizes="(max-width:640px) 100vw, (max-width:1024px) 50vw, 340px"
                   >
@@ -129,7 +130,7 @@ export default async function JournalPage({
                       <p
                         dir="rtl"
                         lang="ar"
-                        className="bidi-plaintext mt-2 line-clamp-3 text-sm leading-7 text-muted-foreground"
+                        className="bidi-plaintext font-serif mt-2 line-clamp-3 text-sm leading-7 text-muted-foreground"
                       >
                         {article.excerpt}
                       </p>

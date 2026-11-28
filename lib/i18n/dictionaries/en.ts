@@ -78,10 +78,12 @@ export const en = {
     heroTitleC: " ",
     heroTitleMasters: "like an artist",
     heroTitleD: ".",
-    heroLede:
-      "An educational platform targeting those interested in fine arts. Drawing, painting, architecture and more ...",
-    findCourse: "Find Your Course",
-    meetMasters: "Meet the masters",
+    pathJournalTitle: "Art articles",
+    pathJournalBody: "Everything you care about from articles on art and architecture",
+    pathJournalCta: "Explore articles",
+    pathCoursesTitle: "Courses",
+    pathCoursesBody: "Learn at your own pace with specialised courses in art and architecture",
+    pathCoursesCta: "Browse courses",
     welcomeTitleA: "",
     welcomeTitleArt: "Learn",
     welcomeTitleB: " the rules, then break them.",
@@ -406,7 +408,8 @@ export const en = {
     titleHint: "Written in Arabic — this is the headline readers see.",
     cover: "Cover image",
     coverHint:
-      "Any shape works — it is fitted into the frame, never cropped. Optional, but articles with a cover get read more.",
+      "Any shape works — the article shows it whole; on the journal list it is trimmed to the card from the top. Optional, but articles with a cover get read more.",
+    coverCardPreview: "How it looks on the journal list card.",
     removeCover: "Remove cover",
     coverUploaded: "Cover uploaded",
     category: "Category",
@@ -457,6 +460,9 @@ export const en = {
     justify: "Justify",
     undo: "Undo",
     redo: "Redo",
+    addCaption: "Add caption",
+    captionPlaceholder: "Image caption (optional)",
+    words: (n: number) => enPlural(n, "# word", "# words"),
   },
 
   journalShare: {
@@ -470,6 +476,10 @@ export const en = {
     cardFailed: "Couldn't build the story card. Try again.",
     shareFailed: "Couldn't share. Try again.",
     shareAsStory: "Share as story",
+    shareLink: "Share link",
+    preparing: "Preparing your story card…",
+    readyToShare: "Ready — tap to share",
+    linkCopied: "Link copied",
   },
 
   teacher: {

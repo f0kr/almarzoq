@@ -349,20 +349,58 @@
   font-style: italic;
 }
 
+/* Images keep their own shape: never stretched past their natural size, never
+   wider than the column, and never taller than most of the screen — a phone
+   portrait used to come out several screens long. Width and height both stay
+   `auto`, so the two max- limits shrink the picture proportionally. */
 .prose-article img {
   border-radius: 14px;
-  width: 100%;
-  height: auto;
   display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 75vh;
+  margin-inline: auto;
 }
 
-.prose-article figure { margin-block: 1.6em; }
+.prose-article figure { margin-block: 1.8em; }
 
+/* Image captions (components/journal/FigureExtension.ts): a quiet grey line
+   under the image, held narrower than the image so it reads as a caption and
+   not as the next paragraph. */
 .prose-article figcaption {
-  margin-block-start: 0.6em;
+  margin-block-start: 0.65em;
+  margin-inline: auto;
+  max-width: 36em;
+  padding-inline: 0.5em;
   font-size: 0.8125rem;
+  line-height: 1.7;
   color: var(--mute, var(--grey));
   text-align: center;
+  unicode-bidi: plaintext;
+}
+
+/* A figure saved without a caption leaves an empty <figcaption>; don't let it
+   add a gap under the image. */
+.prose-article figcaption:empty {
+  display: none;
+}
+
+/* Editor only: prompt for a caption under an image that has none yet. The
+   text comes from the editor wrapper (--caption-placeholder) so it follows
+   the UI language. */
+.ProseMirror figure.is-empty figcaption::before {
+  content: var(--caption-placeholder, "");
+  pointer-events: none;
+  color: var(--mute, var(--grey));
+  opacity: 0.8;
+}
+
+/* Editor only: show which image is selected (e.g. before deleting it). */
+.ProseMirror figure.ProseMirror-selectednode img,
+.ProseMirror img.ProseMirror-selectednode {
+  outline: 2px solid var(--clay);
+  outline-offset: 2px;
 }
 
 .prose-article hr {
@@ -424,4 +462,58 @@
 [dir="rtl"] input[type="url"] {
   direction: ltr;
   text-align: right;
+}
+
+/* ---------------------------------------------------------------------------
+   Landing-page path panels (components/HeroPaths.tsx) — placeholders until
+   real photos are set in PANEL_IMAGES. Drawn from the palette only: a warm
+   sepia ground, a motif per panel — cross-hatching for the journal (a
+   sketchbook page), a drafting grid for the courses (a blueprint) — and a soft
+   light source. The sepia wash in the component sits on top of these.
+
+   Transparency comes from `opacity` on pseudo-element layers, not color-mix():
+   without color-mix support (older Android WebViews, in-app browsers) the
+   compiled fallback would paint the hatching in solid ink.
+   --------------------------------------------------------------------------- */
+.hero-panel-journal,
+.hero-panel-courses {
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-panel-journal::before,
+.hero-panel-journal::after,
+.hero-panel-courses::before,
+.hero-panel-courses::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.hero-panel-journal {
+  background: linear-gradient(160deg, var(--tan), var(--clay));
+}
+.hero-panel-journal::before {
+  background:
+    repeating-linear-gradient(-38deg, var(--ink) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(52deg, var(--ink) 0 1px, transparent 1px 11px);
+  opacity: 0.08;
+}
+.hero-panel-journal::after {
+  background: radial-gradient(110% 80% at 25% 20%, var(--clay-tint), transparent 60%);
+  opacity: 0.45;
+}
+
+.hero-panel-courses {
+  background: linear-gradient(200deg, var(--tan), var(--clay));
+}
+.hero-panel-courses::before {
+  background:
+    linear-gradient(var(--cream) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, var(--cream) 1px, transparent 1px) 0 0 / 22px 22px;
+  opacity: 0.16;
+}
+.hero-panel-courses::after {
+  background: radial-gradient(110% 80% at 75% 20%, var(--cream), transparent 60%);
+  opacity: 0.4;
 }

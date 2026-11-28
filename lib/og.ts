@@ -103,6 +103,12 @@ export function bindArabicRuns(text: string) {
  * Treating the line as a single RTL run gets both right, including an embedded
  * Latin word, which keeps its own internal order while moving to the left.
  */
+/** Bidi-mirrored pairs (Unicode Bidi_Mirroring_Glyph) that occur in titles. */
+const MIRRORED: Record<string, string> = {
+  "(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{",
+  "«": "»", "»": "«", "<": ">", ">": "<",
+}
+
 export function bindRtlLine(text: string) {
   if (!hasArabic(text)) return text
 
@@ -135,6 +141,17 @@ export function bindRtlLine(text: string) {
   // between the same two neighbours.
   cores.reverse()
   gaps.reverse()
+
+  // In a right-to-left paragraph brackets are drawn mirrored — "(" opens on
+  // the right. satori paints left-to-right and doesn't mirror, so after the
+  // reversal above "(الفرق)" would come out as ")الفرق(". Swap them back, but
+  // only in punctuation-only pieces: a bracket inside a Latin phrase keeps its
+  // own left-to-right shape.
+  for (let i = 0; i < cores.length; i += 1) {
+    if (!/[\p{L}\p{N}]/u.test(cores[i])) {
+      cores[i] = cores[i].replace(/[()[\]{}«»<>]/g, (c) => MIRRORED[c] ?? c)
+    }
+  }
 
   return cores.reduce(
     (out, core, i) => (i === 0 ? core : out + (gaps[i - 1] ? NBSP : "") + core),

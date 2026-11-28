@@ -79,10 +79,12 @@ export const ar: Dictionary = {
     heroTitleC: " ",
     heroTitleMasters: "كالفنانين",
     heroTitleD: ".",
-    heroLede:
-      "منصّة تعليمية موجّهة للمهتمين بالفنون الجميلة: الرسم والتلوين والعمارة والمزيد…",
-    findCourse: "اعثر على دورتك",
-    meetMasters: "تعرّف على الأساتذة",
+    pathJournalTitle: "المقالات الفنية",
+    pathJournalBody: "كل ما يهمك من مقالات في عالم الفن والعمارة",
+    pathJournalCta: "استكشف المقالات",
+    pathCoursesTitle: "الكورسات التعليمية",
+    pathCoursesBody: "تعلم بمرونة مع كورسات متخصصة في الفن والعمارة",
+    pathCoursesCta: "تصفح الكورسات",
     welcomeTitleA: "",
     welcomeTitleArt: "تعلّم",
     welcomeTitleB: " القواعد، ثم اكسرها.",
@@ -485,7 +487,8 @@ export const ar: Dictionary = {
     titleHint: "يُكتب بالعربية — هذا هو العنوان الذي يراه القرّاء.",
     cover: "صورة الغلاف",
     coverHint:
-      "أي مقاس مناسب — تُعرض الصورة كاملة داخل الإطار دون قص. اختيارية، لكن المقالات ذات الغلاف تُقرأ أكثر.",
+      "أي مقاس مناسب — تُعرض الصورة كاملة في صفحة المقال، وتُقص من الأعلى لتناسب البطاقة في قائمة المجلة. اختيارية، لكن المقالات ذات الغلاف تُقرأ أكثر.",
+    coverCardPreview: "هكذا تظهر في بطاقة قائمة المجلة.",
     removeCover: "إزالة الغلاف",
     coverUploaded: "تم رفع الغلاف",
     category: "التصنيف",
@@ -534,6 +537,17 @@ export const ar: Dictionary = {
     justify: "ضبط",
     undo: "تراجع",
     redo: "إعادة",
+    addCaption: "إضافة عنوان للصورة",
+    captionPlaceholder: "عنوان الصورة (اختياري)",
+    words: (n) =>
+      arPlural(n, {
+        zero: "لا كلمات",
+        one: "كلمة واحدة",
+        two: "كلمتان",
+        few: "# كلمات",
+        many: "# كلمة",
+        other: "# كلمة",
+      }),
   },
 
   journalShare: {
@@ -546,6 +560,10 @@ export const ar: Dictionary = {
     cardFailed: "تعذّر إنشاء بطاقة القصة. حاول مرة أخرى.",
     shareFailed: "تعذّرت المشاركة. حاول مرة أخرى.",
     shareAsStory: "شارك كقصة",
+    shareLink: "مشاركة الرابط",
+    preparing: "جارٍ تجهيز بطاقة القصة…",
+    readyToShare: "جاهزة — اضغط للمشاركة",
+    linkCopied: "تم نسخ الرابط",
   },
 
   teacher: {

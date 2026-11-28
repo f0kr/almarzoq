@@ -5,7 +5,9 @@ import { ArrowLeft, Clock, Eye, Facebook, Globe, Instagram, Link2 } from "lucide
 
 import { AuthorAvatar } from "@/components/journal/AuthorAvatar"
 import { CoverImage } from "@/components/journal/CoverImage"
+import { ShareLink } from "@/components/journal/ShareLink"
 import { ShareStory } from "@/components/journal/ShareStory"
+import { shortPath } from "@/lib/journal/shortLink"
 import { ViewPing } from "@/components/journal/ViewPing"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -109,21 +111,27 @@ export default async function ArticlePage({
       />
       <ViewPing articleId={article.id} />
 
-      <article className="mx-auto max-w-3xl px-4 py-8 md:py-10">
-        <Button asChild variant="ghost" size="sm" className="mb-6">
-          <Link href="/journal">
-            <ArrowLeft className="me-1.5 h-4 w-4 rtl:rotate-180" />
-            {t.journal.allArticles}
-          </Link>
-        </Button>
-
-        {article.category && (
-          <Badge variant="clay">{journalCategoryName(article.category, locale)}</Badge>
-        )}
+      <article className="mx-auto max-w-3xl px-6 py-8 sm:px-10 md:py-12">
+        {/* One row: back link at the start, category at the end. The ghost
+            button's own padding is pulled back (-ms-3) so its arrow lines up
+            with the title's edge instead of sitting indented. */}
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <Button asChild variant="ghost" size="sm" className="-ms-3 text-grey hover:text-clay">
+            <Link href="/journal">
+              <ArrowLeft className="me-1.5 h-4 w-4 rtl:rotate-180" />
+              {t.journal.allArticles}
+            </Link>
+          </Button>
+          {article.category && (
+            <Badge variant="clay" className="shrink-0">
+              {journalCategoryName(article.category, locale)}
+            </Badge>
+          )}
+        </div>
 
         <h1
           {...langAttrs(article.title)}
-          className="bidi-plaintext mt-3 break-words font-serif text-3xl font-semibold leading-tight text-foreground md:text-4xl"
+          className="bidi-plaintext break-words font-serif text-3xl font-semibold leading-tight text-foreground md:text-4xl"
         >
           {article.title}
         </h1>
@@ -193,9 +201,11 @@ export default async function ArticlePage({
           </div>
         </div>
 
-        <div className="mt-5">
+        <div className="mt-5 flex flex-wrap gap-2">
+          <ShareLink title={article.title} shortPath={shortPath(article.id)} />
           <ShareStory
             title={article.title}
+            shortPath={shortPath(article.id)}
             storyUrl={`/api/og/journal/${encodeURIComponent(article.slug)}?v=${article.updatedAt.getTime().toString(36)}`}
           />
         </div>
@@ -203,7 +213,8 @@ export default async function ArticlePage({
         {article.coverUrl && (
           <CoverImage
             src={article.coverUrl}
-            className="mt-6 aspect-[4/3] rounded-2xl sm:aspect-video"
+            fit="mounted"
+            className="mt-8"
             sizes="(max-width:768px) 100vw, 768px"
             priority
           />
@@ -214,7 +225,7 @@ export default async function ArticlePage({
         <div
           dir="rtl"
           lang="ar"
-          className="prose-article mt-8"
+          className="prose-article mt-10"
           dangerouslySetInnerHTML={{ __html: article.contentHtml }}
         />
 

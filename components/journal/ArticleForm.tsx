@@ -153,20 +153,27 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
           hint={f.coverHint}
         >
           {coverUrl ? (
-            // Framed exactly as the journal will frame it, so the author sees
-            // the real result rather than a differently-cropped preview.
-            <div className="relative overflow-hidden rounded-xl border border-beige">
-              <CoverImage
-                src={coverUrl}
-                className="aspect-[4/3] sm:aspect-video"
-                sizes="(max-width:768px) 100vw, 640px"
-              />
+            // Both places a reader will meet the cover, rendered by the same
+            // component: whole on the article page, cropped from the top on
+            // the journal's list cards — so the author can see what a crop
+            // will cut before publishing.
+            <div className="relative space-y-3">
+              <CoverImage src={coverUrl} fit="mounted" sizes="(max-width:768px) 100vw, 640px" />
+              <div className="flex items-center gap-3">
+                <CoverImage
+                  src={coverUrl}
+                  fit="cover"
+                  className="aspect-[16/10] w-40 shrink-0 rounded-xl border border-beige"
+                  sizes="160px"
+                />
+                <p className="text-xs text-muted-foreground">{f.coverCardPreview}</p>
+              </div>
               <Button
                 type="button"
                 size="icon"
                 variant="ghost"
                 aria-label={f.removeCover}
-                className="absolute end-2 top-2 bg-card"
+                className="absolute end-2 top-2 bg-card shadow-sm"
                 onClick={() => {
                   setCoverUrl(null)
                   setCoverKey(null)

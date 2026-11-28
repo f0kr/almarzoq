@@ -4,9 +4,11 @@ import { ImageResponse } from "next/og"
 import { db } from "@/lib/db"
 import { liveArticleWhere } from "@/lib/journal/published"
 import { hasArabic } from "@/lib/lang"
-import QRCode from "qrcode"
-import { bindRtlLine, truncate, wrapTitle } from "@/lib/og"
-import { shortCode } from "@/lib/journal/shortLink"
+import { bindRtlLine } from "@/lib/og"
+import { measurerFor, wrapToWidth } from "@/lib/textMeasure"
+import { imageSize } from "@/lib/imageSize"
+import { htmlToPlainText } from "@/lib/journal/sanitize"
+import { dictionaries } from "@/lib/i18n/dictionaries"
 
 export const runtime = "nodejs"
 
@@ -14,10 +16,19 @@ export const runtime = "nodejs"
 const WIDTH = 1080
 const HEIGHT = 1920
 
-const COVER_H = 1180
-const FOOTER_H = 132
-/** How far the cream fades up into the cover. */
-const FADE_H = 320
+/** Side margin; everything is centred in the 900px column between. */
+const SIDE = 90
+const COLUMN = WIDTH - SIDE * 2
+/**
+ * Story apps draw their own chrome over the edges — profile row and progress
+ * bars at the top, the reply bar at the bottom — so content stays inside.
+ */
+const SAFE_TOP = 230
+const SAFE_BOTTOM = 240
+const GAP = 40
+/** The cover never shrinks below this or grows past this, whatever its shape. */
+const COVER_MIN_H = 360
+const COVER_MAX_H = 860
 
 // Atelier palette — globals.css can't be read from here, so the tokens are
 // mirrored. Keep in sync with :root in app/globals.css.
@@ -51,17 +62,81 @@ function loadFonts() {
   return fontsPromise
 }
 
-/** Inline remote images: a fetch failure inside satori takes the whole render down. */
+/**
+ * Inline remote images: a fetch failure inside satori takes the whole render
+ * down. Also reports the pixel size, so a cover can be framed at its own
+ * proportions rather than cropped.
+ */
 async function fetchImage(url: string) {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(5000) })
     if (!res.ok) return null
     const type = res.headers.get("content-type") ?? "image/jpeg"
     const body = Buffer.from(await res.arrayBuffer())
-    return `data:${type};base64,${body.toString("base64")}`
+    return { src: `data:${type};base64,${body.toString("base64")}`, size: imageSize(body) }
   } catch {
     return null
   }
+}
+
+type Family = "PlexArabic" | "Playfair" | "Inter"
+type Weight = 500 | 600 | 700
+
+/** Text widths for every face the card uses, measured with HarfBuzz. */
+async function loadMeasure() {
+  const [playfair, interMedium, interSemiBold, plex] = await Promise.all([
+    measurerFor("PlayfairDisplay-Bold.ttf"),
+    measurerFor("Inter-Medium.ttf"),
+    measurerFor("Inter-SemiBold.ttf"),
+    measurerFor("IBMPlexSansArabic-SemiBold.ttf"),
+  ])
+  return (text: string, family: Family, weight: Weight, size: number) =>
+    (family === "PlexArabic"
+      ? plex
+      : family === "Playfair"
+        ? playfair
+        : weight === 500
+          ? interMedium
+          : interSemiBold)(text, size)
+}
+type Measure = Awaited<ReturnType<typeof loadMeasure>>
+
+/**
+ * Lines for a block of text at the largest size that fits in `maxLines`,
+ * broken against the real width of the column. Nothing is ever cut: if no
+ * size fits, the smallest one is used with as many lines as it takes.
+ */
+function fitText(
+  measure: Measure,
+  text: string,
+  family: Family,
+  weight: Weight,
+  sizes: number[],
+  maxLines: number
+) {
+  let lines: string[] = []
+  for (const size of sizes) {
+    lines = wrapToWidth(text, COLUMN, (line) => measure(line, family, weight, size))
+    if (lines.length <= maxLines) return { size, lines }
+  }
+  return { size: sizes[sizes.length - 1], lines }
+}
+
+/**
+ * The card's description: whole sentences from the start of the article, so
+ * it never stops mid-thought the way the stored 180-character excerpt does.
+ * Falls back to the excerpt only when the very first sentence is too long.
+ */
+function storyDescription(contentHtml: string, excerpt: string | null) {
+  const text = htmlToPlainText(contentHtml)
+  const sentences = text.match(/[^.!?؟…]+[.!?؟…]+["»”)]*\s*/g) ?? []
+  let out = ""
+  for (const sentence of sentences) {
+    if ((out + sentence).trim().length > 240) break
+    out += sentence
+    if (out.trim().length >= 110) break
+  }
+  return out.trim() || excerpt?.trim() || ""
 }
 
 export async function GET(
@@ -78,6 +153,8 @@ export async function GET(
     select: {
       id: true,
       title: true,
+      excerpt: true,
+      contentHtml: true,
       coverUrl: true,
       updatedAt: true,
       readingMinutes: true,
@@ -89,38 +166,107 @@ export async function GET(
   // Unpublished articles have no shareable card — the same rule the page uses.
   if (!article) return new Response("Not found", { status: 404 })
 
-  // Absolute, and taken from the request rather than a constant: in production
-  // that is the real domain, and in development it is whatever host the phone
-  // used — so a card rendered on the LAN scans back to the LAN.
-  const origin = new URL(request.url).origin
-  const shortUrl = `${origin.replace(/^https?:\/\//, "")}/j/${shortCode(article.id)}`
-
-  const [fonts, logo, cover, avatar, qr] = await Promise.all([
+  const [fonts, measure, logo, cover, avatar] = await Promise.all([
     loadFonts(),
+    loadMeasure(),
     fetchImage(new URL("/logo-symbol.png", request.url).toString()),
     article.coverUrl ? fetchImage(article.coverUrl) : null,
     article.author.avatarUrl ? fetchImage(article.author.avatarUrl) : null,
-    // Drawn in the Atelier palette rather than pure black on white. Error
-    // correction level M tolerates the story being screenshotted and recompressed.
-    QRCode.toDataURL(`${origin}/j/${shortCode(article.id)}`, {
-      errorCorrectionLevel: "M",
-      margin: 1,
-      width: 320,
-      color: { dark: INK, light: CREAM },
-    }).catch(() => null),
   ])
 
-  // Arabic needs hard spaces before satori orders it correctly, which costs it
-  // the ability to wrap — so the lines are chosen here. See lib/og.ts.
-  const rawTitle = truncate(article.title.trim(), 90)
-  const titleSize = rawTitle.length > 42 ? 76 : 92
-  const titleLines = wrapTitle(rawTitle, rawTitle.length > 42 ? 22 : 18, 3).map(bindRtlLine)
+  // The card speaks the article's language, not the viewer's: it is cached
+  // per article version and shared onwards to people in any locale.
+  const arabic = hasArabic(article.title)
+  const t = dictionaries[arabic ? "ar" : "en"]
+  const fontFor = (text: string, latin: "Playfair" | "Inter"): Family =>
+    hasArabic(text) ? "PlexArabic" : latin
 
-  const authorName = bindRtlLine(truncate(article.author.displayName.trim(), 32))
-  const categoryLabel = article.category
-    ? bindRtlLine(truncate(article.category.nameAr ?? article.category.name, 24))
+  /**
+   * One run of text in a box exactly as wide as the text really is. satori
+   * over-measures Arabic and draws it from the box's left edge, so without
+   * this nothing that contains Arabic can be centred (see lib/textMeasure.ts).
+   */
+  const run = (
+    text: string,
+    family: Family,
+    weight: Weight,
+    size: number,
+    style: Record<string, string | number> = {}
+  ) => {
+    const tracking = typeof style.letterSpacing === "number" ? style.letterSpacing : 0
+    const width = Math.ceil(measure(text, family, weight, size) + tracking * [...text].length) + 2
+    return (
+      <div
+        style={{
+          display: "flex",
+          flexShrink: 0,
+          width,
+          whiteSpace: "nowrap",
+          fontFamily: family,
+          fontWeight: weight,
+          fontSize: size,
+          ...style,
+        }}
+      >
+        {bindRtlLine(text)}
+      </div>
+    )
+  }
+
+  // ---- Text first: it is never cut, so the cover gets whatever room is left.
+  const titleText = article.title.trim()
+  const titleFamily = fontFor(titleText, "Playfair")
+  const title = fitText(measure, titleText, titleFamily, 700, [88, 80, 72, 64, 58, 52, 46], 3)
+  const TITLE_LH = 1.38
+
+  const descriptionText = storyDescription(article.contentHtml, article.excerpt)
+  const descFamily = fontFor(descriptionText, "Inter")
+  const descWeight: Weight = descFamily === "PlexArabic" ? 600 : 500
+  const description = descriptionText
+    ? fitText(measure, descriptionText, descFamily, descWeight, [38, 35, 32, 30, 28], 5)
     : null
+  const DESC_LH = 1.6
+
+  const categoryLabel = article.category
+    ? arabic
+      ? article.category.nameAr || article.category.name
+      : article.category.name
+    : null
+  const minutes = article.readingMinutes
+    ? arabic
+      ? `قراءة ${t.journal.minutes(article.readingMinutes)}`
+      : t.teacher.minRead(article.readingMinutes)
+    : null
+
+  const textHeight =
+    (categoryLabel ? 64 + GAP : 0) +
+    title.lines.length * title.size * TITLE_LH +
+    GAP + 4 + GAP + // divider
+    (description ? description.lines.length * description.size * DESC_LH + GAP : 0) +
+    96 // author row
+
+  const coverRoom = Math.max(
+    COVER_MIN_H,
+    Math.min(COVER_MAX_H, HEIGHT - SAFE_TOP - SAFE_BOTTOM - textHeight - GAP * 2)
+  )
+
+  // The cover at its own proportions, as large as fits — never cropped. A
+  // cover whose size can't be read gets a contained fixed frame instead.
+  const coverBox = cover
+    ? cover.size
+      ? (() => {
+          const scale = Math.min(COLUMN / cover.size.width, coverRoom / cover.size.height)
+          return {
+            width: Math.round(cover.size.width * scale),
+            height: Math.round(cover.size.height * scale),
+          }
+        })()
+      : { width: COLUMN, height: Math.min(coverRoom, 600) }
+    : null
+
+  const authorText = article.author.displayName.trim()
   const initial = article.author.displayName.trim().charAt(0) || "؟"
+  const wordmark = arabic ? t.journal.brand : "ALMRZOQ JOURNAL"
 
   const image = new ImageResponse(
     (
@@ -129,104 +275,83 @@ export async function GET(
           position: "relative",
           display: "flex",
           flexDirection: "column",
+          alignItems: "center",
           width: WIDTH,
           height: HEIGHT,
-          background: CREAM,
+          // Two stops only — satori flattens multi-stop gradients.
+          backgroundImage: `linear-gradient(180deg, ${CLAY_TINT} 0%, ${CREAM} 55%)`,
         }}
       >
-        {cover ? (
-          <img
-            src={cover}
-            width={WIDTH}
-            height={COVER_H}
-            style={{ position: "absolute", top: 0, left: 0, objectFit: "cover" }}
-          />
-        ) : (
-          // No cover: a clay wash rather than a blank slab. Two stops only —
-          // satori flattens multi-stop rgba gradients.
-          <div
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: WIDTH,
-              height: COVER_H,
-              display: "flex",
-              backgroundImage: `linear-gradient(160deg, ${CLAY} 0%, ${CLAY_TINT} 100%)`,
-            }}
-          />
-        )}
-
-        {/* Fades the cover into the cream so the text never sits on an edge. */}
+        {/* Masthead */}
         <div
           style={{
             position: "absolute",
-            top: COVER_H - FADE_H,
+            top: 118,
             left: 0,
             width: WIDTH,
-            height: FADE_H,
             display: "flex",
-            backgroundImage: `linear-gradient(180deg, rgba(250,245,240,0) 0%, ${CREAM} 100%)`,
-          }}
-        />
-
-        {/* Wordmark, over the cover */}
-        <div
-          style={{
-            position: "absolute",
-            top: 72,
-            left: 72,
-            display: "flex",
+            justifyContent: "center",
             alignItems: "center",
             gap: 16,
-            padding: "14px 28px 14px 18px",
-            borderRadius: 999,
-            background: CREAM,
           }}
         >
-          {logo ? <img src={logo} width={44} height={44} /> : null}
-          <div
-            style={{
-              display: "flex",
-              fontFamily: "Inter",
-              fontWeight: 600,
-              fontSize: 22,
-              letterSpacing: 3.6,
-              color: CLAY,
-            }}
-          >
-            ALMRZOQ JOURNAL
-          </div>
+          {logo ? <img src={logo.src} width={48} height={48} /> : null}
+          {run(wordmark, arabic ? "PlexArabic" : "Inter", 600, arabic ? 30 : 24, {
+            color: CLAY,
+            letterSpacing: arabic ? 0 : 4,
+          })}
         </div>
 
-        {/* Lower half: everything that has to be readable at a glance */}
+        {/* Everything else: one centred column, spread evenly between the
+            story apps' top and bottom chrome. */}
         <div
           style={{
             position: "absolute",
-            bottom: FOOTER_H + 92,
-            left: 0,
-            width: WIDTH,
+            top: SAFE_TOP,
+            left: SIDE,
+            width: COLUMN,
+            height: HEIGHT - SAFE_TOP - SAFE_BOTTOM,
             display: "flex",
             flexDirection: "column",
-            alignItems: "flex-end",
-            gap: 34,
-            padding: "0 80px",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: GAP,
           }}
         >
+          {cover && coverBox ? (
+            <div
+              style={{
+                display: "flex",
+                flexShrink: 0,
+                width: coverBox.width,
+                height: coverBox.height,
+                borderRadius: 28,
+                overflow: "hidden",
+                boxShadow: "0 16px 36px rgba(39,39,39,0.13)",
+                border: `1px solid rgba(39,39,39,0.06)`,
+                background: CREAM,
+              }}
+            >
+              <img
+                src={cover.src}
+                width={coverBox.width}
+                height={coverBox.height}
+                style={{ objectFit: cover.size ? "fill" : "contain" }}
+              />
+            </div>
+          ) : null}
+
           {categoryLabel ? (
             <div
               style={{
                 display: "flex",
-                padding: "12px 30px",
+                flexShrink: 0,
+                padding: "10px 30px",
                 borderRadius: 999,
                 background: CLAY,
-                fontFamily: hasArabic(categoryLabel) ? "PlexArabic" : "Inter",
-                fontWeight: 600,
-                fontSize: 28,
-                color: CREAM,
               }}
             >
-              {categoryLabel}
+              {run(categoryLabel, fontFor(categoryLabel, "Inter"), 600, 28, { color: CREAM })}
             </div>
           ) : null}
 
@@ -234,79 +359,93 @@ export async function GET(
             style={{
               display: "flex",
               flexDirection: "column",
-              alignItems: "flex-end",
-              fontFamily: hasArabic(rawTitle) ? "PlexArabic" : "Playfair",
-              fontWeight: 700,
-              fontSize: titleSize,
-              lineHeight: 1.35,
-              color: INK,
+              alignItems: "center",
+              flexShrink: 0,
             }}
           >
-            {titleLines.map((line, i) => (
+            {title.lines.map((line, i) => (
               <div key={i} style={{ display: "flex" }}>
-                {line}
+                {run(line, titleFamily, 700, title.size, { lineHeight: TITLE_LH, color: INK })}
               </div>
             ))}
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
+          <div style={{ display: "flex", width: 72, height: 4, borderRadius: 4, background: CLAY }} />
+
+          {description ? (
             <div
               style={{
                 display: "flex",
                 flexDirection: "column",
-                alignItems: "flex-end",
-                gap: 6,
+                alignItems: "center",
+                flexShrink: 0,
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  fontFamily: hasArabic(authorName) ? "PlexArabic" : "Inter",
-                  fontWeight: 600,
-                  fontSize: 38,
-                  color: INK,
-                }}
-              >
-                {authorName}
-              </div>
-              {article.readingMinutes ? (
-                <div
-                  style={{
-                    display: "flex",
-                    fontFamily: "Inter",
-                    fontWeight: 500,
-                    fontSize: 26,
+              {description.lines.map((line, i) => (
+                <div key={i} style={{ display: "flex" }}>
+                  {run(line, descFamily, descWeight, description.size, {
+                    lineHeight: DESC_LH,
                     color: GREY,
-                  }}
-                >
-                  {`${article.readingMinutes} min read`}
+                  })}
+                </div>
+              ))}
+            </div>
+          ) : null}
+
+          {/* Byline. For an Arabic card the avatar is last in DOM order so it
+              sits on the right, where an Arabic reader starts. */}
+          <div
+            style={{
+              display: "flex",
+              flexDirection: arabic ? "row" : "row-reverse",
+              alignItems: "center",
+              gap: 22,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: arabic ? "flex-end" : "flex-start",
+                gap: 4,
+              }}
+            >
+              {run(authorText, fontFor(authorText, "Inter"), 600, 34, { color: INK })}
+              {minutes ? (
+                // One measured box per word: satori drops the hard space
+                // between a digit and an Arabic word ("3دقائق").
+                <div style={{ display: "flex", flexDirection: arabic ? "row-reverse" : "row", gap: 9 }}>
+                  {minutes.split(" ").map((word, i) => (
+                    <div key={i} style={{ display: "flex" }}>
+                      {run(word, fontFor(word, "Inter"), arabic ? 600 : 500, 25, { color: GREY })}
+                    </div>
+                  ))}
                 </div>
               ) : null}
             </div>
-
-            {/* Avatar last in DOM order so it lands on the right, matching the
-                right-aligned Arabic block above it. */}
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                width: 104,
-                height: 104,
+                width: 92,
+                height: 92,
                 borderRadius: 999,
                 overflow: "hidden",
                 background: CLAY_TINT,
+                border: `3px solid ${CREAM}`,
+                boxShadow: "0 6px 16px rgba(39,39,39,0.12)",
               }}
             >
               {avatar ? (
-                <img src={avatar} width={104} height={104} style={{ objectFit: "cover" }} />
+                <img src={avatar.src} width={92} height={92} style={{ objectFit: "cover" }} />
               ) : (
                 <div
                   style={{
                     display: "flex",
-                    fontFamily: hasArabic(initial) ? "PlexArabic" : "Inter",
+                    fontFamily: fontFor(initial, "Inter"),
                     fontWeight: 600,
-                    fontSize: 46,
+                    fontSize: 42,
                     color: CLAY,
                   }}
                 >
@@ -315,61 +454,6 @@ export async function GET(
               )}
             </div>
           </div>
-
-          {qr ? (
-            <div
-              style={{
-                display: "flex",
-                width: "100%",
-                alignItems: "center",
-                // Right-aligned like the byline above it, so the card keeps one
-                // clean edge instead of zig-zagging.
-                justifyContent: "flex-end",
-                gap: 20,
-                marginTop: 6,
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  fontFamily: "PlexArabic",
-                  fontWeight: 600,
-                  fontSize: 30,
-                  color: GREY,
-                }}
-              >
-                {bindRtlLine("امسح الرمز لقراءة المقال")}
-              </div>
-              <img
-                src={qr}
-                width={136}
-                height={136}
-                style={{ borderRadius: 18, border: `3px solid ${CLAY_TINT}` }}
-              />
-            </div>
-          ) : null}
-        </div>
-
-        {/* Footer call to action */}
-        <div
-          style={{
-            position: "absolute",
-            bottom: 0,
-            left: 0,
-            width: WIDTH,
-            height: FOOTER_H,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: CLAY,
-            fontFamily: "Inter",
-            fontWeight: 600,
-            fontSize: 30,
-            letterSpacing: 1.4,
-            color: CREAM,
-          }}
-        >
-          {shortUrl}
         </div>
       </div>
     ),

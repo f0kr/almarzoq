@@ -1,7 +1,7 @@
 "use client"
 
-import { Loader2, Share2 } from "lucide-react"
-import { useRef, useState } from "react"
+import { Check, Loader2, Share2 } from "lucide-react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import toast from "react-hot-toast"
 
 import { Button } from "@/components/ui/button"
@@ -11,6 +11,8 @@ interface ShareStoryProps {
   title: string
   /** Pre-versioned so a republished article mints a fresh card. */
   storyUrl: string
+  /** /j/xxxxxxxx — what goes into the share text and the clipboard. */
+  shortPath: string
 }
 
 /** Clipboard fallback for origins where navigator.clipboard is unavailable. */
@@ -36,39 +38,88 @@ function legacyCopy(text: string) {
  * OS share sheet, where those apps appear as targets.
  *
  * The whole design here is about *transient user activation*: navigator.share
- * only works for a few seconds after the tap that triggered it, and anything
- * slow or activation-consuming in between kills it. So the card is prefetched
- * on pointer-down, and the clipboard write happens only after the sheet has
- * opened — a clipboard write beforehand consumes the activation outright.
+ * only works for a few seconds after the tap that triggered it (about 5s in
+ * Chrome, less in iOS Safari), and anything slow or activation-consuming in
+ * between kills it. The card is rendered on demand by /api/og/journal and is
+ * ~1.4 MB, which routinely takes longer than that window — so:
+ *
+ * - The card starts downloading when the button scrolls into view, so it is
+ *   usually in memory before the reader taps.
+ * - A tap that still beats the download never calls navigator.share (it would
+ *   only fail with NotAllowedError). The button says it is preparing, then
+ *   "Ready — tap to share"; the second tap opens the sheet instantly.
+ * - The clipboard write happens only after the sheet has opened — a clipboard
+ *   write beforehand consumes the activation outright.
  */
-export function ShareStory({ title, storyUrl }: ShareStoryProps) {
+
+type CardState = "idle" | "loading" | "ready" | "error"
+export function ShareStory({ title, storyUrl, shortPath }: ShareStoryProps) {
   const [busy, setBusy] = useState(false)
   const { t } = useI18n()
   const s = t.journalShare
   /** Shared across attempts: a retry reuses the resolved blob instead of refetching. */
   const card = useRef<Promise<Blob> | null>(null)
+  const [cardState, setCardState] = useState<CardState>("idle")
+  /** The reader tapped before the card arrived; the label tells them to tap again. */
+  const [waitedForCard, setWaitedForCard] = useState(false)
+  const buttonRef = useRef<HTMLButtonElement>(null)
 
-  const pageUrl = () => (typeof window === "undefined" ? "" : window.location.href)
+  // The short link, not location.href: the page URL percent-encodes its
+  // Arabic slug into a wall of %D8%… characters.
+  const pageUrl = () =>
+    typeof window === "undefined" ? "" : `${window.location.origin}${shortPath}`
 
-  const fetchCard = () => {
-    card.current ??= fetch(storyUrl).then((response) => {
-      if (!response.ok) throw new Error(`card render failed: ${response.status}`)
-      return response.blob()
-    })
-    return card.current
-  }
-
-  // Pointer-down fires before click, so the request is already in flight by the
-  // time the handler runs. Costs nothing for readers who never tap.
-  const prefetch = () => {
-    try {
-      void fetchCard().catch(() => {
-        // A failure here is reported by the click handler; don't surface twice.
-      })
-    } catch {
-      // ignore
+  const fetchCard = useCallback(() => {
+    if (!card.current) {
+      setCardState("loading")
+      card.current = fetch(storyUrl)
+        .then((response) => {
+          if (!response.ok) throw new Error(`card render failed: ${response.status}`)
+          return response.blob()
+        })
+        .then(
+          (blob) => {
+            setCardState("ready")
+            return blob
+          },
+          (error) => {
+            // Forget the failed attempt so the next tap retries the render.
+            card.current = null
+            setCardState("error")
+            throw error
+          }
+        )
     }
-  }
+    return card.current
+  }, [storyUrl])
+
+  const prefetch = useCallback(() => {
+    void fetchCard().catch(() => {
+      // Reported if and when the reader taps; a background miss stays quiet.
+    })
+  }, [fetchCard])
+
+  // Fetch once the button is close to the viewport rather than on page load:
+  // readers who never reach the share row don't pay for a 1.4 MB image.
+  useEffect(() => {
+    const button = buttonRef.current
+    if (!button) return
+    if (typeof IntersectionObserver === "undefined") {
+      prefetch()
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          prefetch()
+          observer.disconnect()
+        }
+      },
+      { rootMargin: "200px" }
+    )
+    observer.observe(button)
+    return () => observer.disconnect()
+  }, [prefetch])
 
   const copyLink = async () => {
     try {
@@ -84,7 +135,21 @@ export function ShareStory({ title, storyUrl }: ShareStoryProps) {
   }
 
   const share = async () => {
+    // Too early: opening the sheet now would outlive the tap's activation and
+    // fail. Wait for the card instead and let the button ask for a second tap.
+    if (cardState !== "ready") {
+      setWaitedForCard(true)
+      try {
+        await fetchCard()
+      } catch {
+        toast.error(s.cardFailed)
+        setWaitedForCard(false)
+      }
+      return
+    }
+
     setBusy(true)
+    setWaitedForCard(false)
     try {
       const blob = await fetchCard()
       const file = new File([blob], "almrzoq-story.png", { type: "image/png" })
@@ -149,20 +214,28 @@ export function ShareStory({ title, storyUrl }: ShareStoryProps) {
     }
   }
 
+  const preparing = waitedForCard && cardState === "loading"
+  const readyAfterWait = waitedForCard && cardState === "ready"
+
   return (
     <Button
+      ref={buttonRef}
       variant="soft"
+      // Still useful when the observer hasn't fired (e.g. keyboard users).
       onPointerDown={prefetch}
       onFocus={prefetch}
       onClick={share}
-      disabled={busy}
+      disabled={busy || preparing}
+      aria-live="polite"
     >
-      {busy ? (
+      {busy || preparing ? (
         <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
+      ) : readyAfterWait ? (
+        <Check className="me-1.5 h-4 w-4" />
       ) : (
         <Share2 className="me-1.5 h-4 w-4" />
       )}
-      {s.shareAsStory}
+      {preparing ? s.preparing : readyAfterWait ? s.readyToShare : s.shareAsStory}
     </Button>
   )
 }
