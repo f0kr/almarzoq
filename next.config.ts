@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   // valid, and the include ships the .wasm with the story-card function.
   serverExternalPackages: ["harfbuzzjs"],
   outputFileTracingIncludes: {
-    "/api/og/journal/[slug]": ["./node_modules/harfbuzzjs/dist/harfbuzz.wasm", "./assets/fonts/**"],
+    "/api/og/journal/[slug]": ["./node_modules/harfbuzzjs/dist/harfbuzz.wasm", "./assets/fonts/**", "./public/logo-symbol.png"],
   },
   devIndicators: {
   position: "bottom-right",

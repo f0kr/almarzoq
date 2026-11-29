@@ -62,21 +62,45 @@ function loadFonts() {
   return fontsPromise
 }
 
+/** The formats satori can decode. Anything else makes the whole render throw. */
+const DECODABLE = { png: "image/png", jpeg: "image/jpeg", gif: "image/gif" } as const
+
 /**
- * Inline remote images: a fetch failure inside satori takes the whole render
- * down. Also reports the pixel size, so a cover can be framed at its own
- * proportions rather than cropped.
+ * Turn image bytes into something satori can draw, or null.
+ *
+ * The format is read from the bytes, never trusted from a Content-Type
+ * header. That is the bug this guards against: on a Vercel preview, a request
+ * for /logo-symbol.png is redirected to Vercel's login page and comes back as
+ * `200 text/html`, and handing that to satori as an "image" crashed every
+ * card with "failed to pipe response … is not iterable". An image satori
+ * can't decode (WebP, AVIF, an error page) is simply left off the card.
  */
+function toDrawable(body: Buffer) {
+  const size = imageSize(body)
+  if (!size || !(size.format in DECODABLE)) return null
+  const type = DECODABLE[size.format as keyof typeof DECODABLE]
+  return { src: `data:${type};base64,${body.toString("base64")}`, size }
+}
+
+/** Remote images (cover, avatar): a failed fetch just leaves them off. */
 async function fetchImage(url: string) {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(5000) })
     if (!res.ok) return null
-    const type = res.headers.get("content-type") ?? "image/jpeg"
-    const body = Buffer.from(await res.arrayBuffer())
-    return { src: `data:${type};base64,${body.toString("base64")}`, size: imageSize(body) }
+    return toDrawable(Buffer.from(await res.arrayBuffer()))
   } catch {
     return null
   }
+}
+
+// The logo ships with the app, so it's read from disk rather than fetched
+// from the deployment's own URL (which preview protection puts behind a login).
+let logoPromise: Promise<ReturnType<typeof toDrawable>> | null = null
+function loadLogo() {
+  logoPromise ??= readFile(join(process.cwd(), "public", "logo-symbol.png"))
+    .then(toDrawable)
+    .catch(() => null)
+  return logoPromise
 }
 
 type Family = "PlexArabic" | "Playfair" | "Inter"
@@ -169,7 +193,7 @@ export async function GET(
   const [fonts, measure, logo, cover, avatar] = await Promise.all([
     loadFonts(),
     loadMeasure(),
-    fetchImage(new URL("/logo-symbol.png", request.url).toString()),
+    loadLogo(),
     article.coverUrl ? fetchImage(article.coverUrl) : null,
     article.author.avatarUrl ? fetchImage(article.author.avatarUrl) : null,
   ])

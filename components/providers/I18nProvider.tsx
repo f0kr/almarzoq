@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useTransition } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   LOCALE_COOKIE,
@@ -16,6 +16,8 @@ type I18nContextValue = {
   t: Dictionary;
   setLocale: (locale: Locale) => void;
   isSwitching: boolean;
+  /** The locale being switched to while the new page is on its way. */
+  pendingLocale: Locale | null;
 };
 
 const I18nContext = createContext<I18nContextValue | null>(null);
@@ -35,23 +37,34 @@ export function I18nProvider({
 }) {
   const router = useRouter();
   const [isSwitching, startTransition] = useTransition();
+  const [target, setTarget] = useState<Locale | null>(null);
 
   const setLocale = useCallback(
     (next: Locale) => {
       if (next === locale) return;
       document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
-      // Flip direction immediately so the layout doesn't sit mirrored-wrong
-      // while the server re-renders the page in the new language.
-      document.documentElement.lang = next;
-      document.documentElement.dir = dirOf(next);
+      // Don't touch <html dir> here. Flipping it early mirrored the page while
+      // the old language's text was still on screen. The refreshed root layout
+      // carries the new lang/dir, and React applies them in the same commit
+      // as the new text, so layout and language change together. Until then
+      // the switch shows a spinner (isSwitching stays true for the whole
+      // transition).
+      setTarget(next);
       startTransition(() => router.refresh());
     },
     [locale, router]
   );
 
   const value = useMemo(
-    () => ({ locale, dir: dirOf(locale), t: dictionaries[locale], setLocale, isSwitching }),
-    [locale, setLocale, isSwitching]
+    () => ({
+      locale,
+      dir: dirOf(locale),
+      t: dictionaries[locale],
+      setLocale,
+      isSwitching,
+      pendingLocale: isSwitching ? target : null,
+    }),
+    [locale, setLocale, isSwitching, target]
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
