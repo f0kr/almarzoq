@@ -101,7 +101,7 @@ export default async function MastersPage({
                 asChild
                 variant="ghost"
                 type="button"
-                className="absolute end-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
+                className="absolute end-2 top-1/2 h-7 -translate-y-1/2 rounded-full px-3 text-xs"
               >
                 <Link href="/masters">{t.masters.clear}</Link>
               </Button>

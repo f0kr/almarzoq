@@ -112,11 +112,11 @@ export default async function ArticlePage({
       <ViewPing articleId={article.id} />
 
       <article className="mx-auto max-w-3xl px-6 py-8 sm:px-10 md:py-12">
-        {/* One row: back link at the start, category at the end. The ghost
-            button's own padding is pulled back (-ms-3) so its arrow lines up
-            with the title's edge instead of sitting indented. */}
+        {/* One row: back link at the start, category at the end. The "ghost"
+            variant here is a solid ink pill, so the text keeps the variant's
+            own cream colour — overriding it to grey made it unreadable. */}
         <div className="mb-6 flex items-center justify-between gap-3">
-          <Button asChild variant="ghost" size="sm" className="-ms-3 text-grey hover:text-clay">
+          <Button asChild variant="ghost" size="sm" className="rounded-full px-3.5">
             <Link href="/journal">
               <ArrowLeft className="me-1.5 h-4 w-4 rtl:rotate-180" />
               {t.journal.allArticles}
