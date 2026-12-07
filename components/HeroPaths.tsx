@@ -13,8 +13,8 @@ import { cn } from "@/lib/utils"
  * on-palette and the text readable.
  */
 const PANEL_IMAGES: Record<"journal" | "courses", string | null> = {
-  journal: null, // e.g. "/hero/journal.jpg" — sculpture sketch, books, pencils
-  courses: null, // e.g. "/hero/courses.jpg" — column, blueprints, drafting tools
+  journal: "/hero/journal.jpg", // Leonardo, Vitruvian Man — ink and notebook script
+  courses: "/hero/courses.jpg", // Michelangelo, studies for the Libyan Sibyl — red chalk
 }
 
 type PanelProps = {

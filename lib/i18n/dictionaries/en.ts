@@ -359,6 +359,7 @@ export const en = {
     heading: "The Journal",
     lede:
       "Writing from the academy's community — on technique, materials, and the practice of making art.",
+    heroCredit: "Leonardo da Vinci, The Last Supper",
     writeArticle: "Write an article",
     noMatch: "No articles match these filters.",
     noneYet: "No articles published yet — yours could be the first.",
