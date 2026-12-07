@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
+import { getCache } from "@vercel/functions"
 import { ImageResponse } from "next/og"
 import { db } from "@/lib/db"
 import { hasArabic } from "@/lib/lang"
@@ -25,6 +26,41 @@ const GREY = "#4a4a4c"
 const CLAY = "#9c6349"
 
 const FONT_DIR = join(process.cwd(), "assets", "fonts")
+
+// Rendering the card in satori is where this route spends its CPU (~1.4s a
+// render). The CDN already caches the response, but only per region and only
+// until the next deploy purges it, so most traffic — link-preview crawlers
+// hitting a fresh deploy or a new region — still rendered from scratch. The
+// Runtime Cache survives deploys, so the PNG is rendered once per chapter
+// version. The key carries updatedAt, so an edited chapter never serves the
+// old card. On Hobby the cache is shared by every project on the team, hence
+// the app prefix; bump CACHE_VERSION when the card's design changes.
+const CACHE_VERSION = "v1"
+const CACHE_TTL = 60 * 60 * 24 * 30
+
+function cacheKey(chapterId: string, updatedAt: Date) {
+  return `almarzoq:og-chapter:${CACHE_VERSION}:${chapterId}:${updatedAt.getTime()}`
+}
+
+async function readCachedPng(key: string) {
+  try {
+    const hit = await getCache().get(key)
+    return typeof hit === "string" ? Buffer.from(hit, "base64") : null
+  } catch {
+    return null
+  }
+}
+
+async function writeCachedPng(key: string, chapterId: string, png: Buffer) {
+  try {
+    await getCache().set(key, png.toString("base64"), {
+      ttl: CACHE_TTL,
+      tags: [`og-chapter-${chapterId}`],
+    })
+  } catch {
+    // A cache write failure only costs the next request a re-render.
+  }
+}
 
 // Read once per lambda instance rather than per request.
 let fontsPromise: Promise<
@@ -67,6 +103,17 @@ async function fetchImage(url: string) {
   }
 }
 
+// The logo ships with the app, so it's read from disk rather than fetched from
+// the deployment's own URL: on a preview, deployment protection answers that
+// fetch with a login page, and satori crashes drawing HTML as an image.
+let logoPromise: Promise<string | null> | null = null
+function loadLogo() {
+  logoPromise ??= readFile(join(process.cwd(), "public", "logo-symbol.png"))
+    .then((body) => `data:image/png;base64,${body.toString("base64")}`)
+    .catch(() => null)
+  return logoPromise
+}
+
 const PlayBadge = () => (
   <div
     style={{
@@ -107,10 +154,28 @@ export async function GET(
     return new Response("Not found", { status: 404 })
   }
 
-  const [fonts, logo] = await Promise.all([
-    loadFonts(),
-    fetchImage(new URL("/logo-symbol.png", request.url).toString()),
-  ])
+  // `v` pins the URL to the chapter's updatedAt, so a hit that carries one can
+  // be cached hard — any edit mints a different URL.
+  const versioned =
+    new URL(request.url).searchParams.get("v") ===
+    chapter.updatedAt.getTime().toString(36)
+
+  const pngResponse = (body: BodyInit, cache: "hit" | "miss") =>
+    new Response(body, {
+      headers: {
+        "content-type": "image/png",
+        "cache-control": versioned
+          ? "public, max-age=31536000, immutable"
+          : "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+        "x-og-cache": cache,
+      },
+    })
+
+  const key = cacheKey(chapterId, chapter.updatedAt)
+  const cached = await readCachedPng(key)
+  if (cached) return pngResponse(new Uint8Array(cached), "hit")
+
+  const [fonts, logo] = await Promise.all([loadFonts(), loadLogo()])
 
   // Frame first, course art second — a chapter with no video still gets a card.
   const frame =
@@ -268,18 +333,8 @@ export async function GET(
     { width: WIDTH, height: HEIGHT, fonts },
   )
 
-  // `v` pins the URL to the chapter's updatedAt, so a hit that carries one can
-  // be cached hard — any edit mints a different URL.
-  const versioned =
-    new URL(request.url).searchParams.get("v") ===
-    chapter.updatedAt.getTime().toString(36)
+  const png = Buffer.from(await image.arrayBuffer())
+  await writeCachedPng(key, chapterId, png)
 
-  return new Response(image.body, {
-    headers: {
-      "content-type": "image/png",
-      "cache-control": versioned
-        ? "public, max-age=31536000, immutable"
-        : "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
-    },
-  })
+  return pngResponse(new Uint8Array(png), "miss")
 }
