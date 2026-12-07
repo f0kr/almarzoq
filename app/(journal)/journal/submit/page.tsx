@@ -16,18 +16,16 @@ export default async function SubmitArticlePage() {
   const { t } = await getI18n()
   if (!userId) redirect(`/sign-in?redirect_url=${encodeURIComponent("/journal/submit")}`)
 
-  const [categories, teachers, profile, user] = await Promise.all([
+  const [categories, profile, user] = await Promise.all([
     db.journalCategory.findMany({
       where: { isActive: true },
       orderBy: [{ position: "asc" }, { name: "asc" }],
       select: { id: true, name: true, nameAr: true },
     }),
-    db.teacher.findMany({
-      where: { isPublished: true },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true },
+    db.editorProfile.findUnique({
+      where: { userId },
+      select: { displayName: true, avatarUrl: true },
     }),
-    db.editorProfile.findUnique({ where: { userId } }),
     db.user.findUnique({ where: { id: userId }, select: { name: true, imageUrl: true } }),
   ])
 
@@ -42,7 +40,11 @@ export default async function SubmitArticlePage() {
       <div className="mt-8">
         <ArticleForm
           categories={categories}
-          teachers={teachers}
+          // What the first article seeds the profile with, if there isn't one.
+          author={{
+            displayName: profile?.displayName ?? (user?.name?.trim() || "كاتب"),
+            avatarUrl: profile ? profile.avatarUrl : (user?.imageUrl ?? null),
+          }}
           initial={{
             title: "",
             coverUrl: null,
@@ -51,14 +53,6 @@ export default async function SubmitArticlePage() {
             proposedCategory: null,
             contentHtml: "",
             resources: [],
-            // Pre-filled from the editor profile, falling back to the account.
-            displayName: profile?.displayName ?? user?.name ?? "",
-            avatarUrl: profile?.avatarUrl ?? user?.imageUrl ?? null,
-            bio: profile?.bio ?? null,
-            instagram: profile?.instagram ?? null,
-            facebook: profile?.facebook ?? null,
-            website: profile?.website ?? null,
-            teacherId: profile?.teacherId ?? null,
           }}
         />
       </div>

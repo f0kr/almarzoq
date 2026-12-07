@@ -20,7 +20,7 @@ export type FontFile =
   | "PlayfairDisplay-Bold.ttf"
   | "Inter-Medium.ttf"
   | "Inter-SemiBold.ttf"
-  | "IBMPlexSansArabic-SemiBold.ttf"
+  | "Alexandria-SemiBold.ttf"
 
 type Shaper = (text: string, fontSize: number) => number
 

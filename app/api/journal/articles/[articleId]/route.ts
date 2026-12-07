@@ -57,18 +57,6 @@ export async function PATCH(
       if (!category) return new NextResponse("That category is not available", { status: 400 })
     }
 
-    await db.editorProfile.update({
-      where: { userId },
-      data: {
-        displayName: data.author.displayName,
-        avatarUrl: data.author.avatarUrl,
-        bio: data.author.bio,
-        instagram: data.author.instagram,
-        facebook: data.author.facebook,
-        website: data.author.website,
-      },
-    })
-
     // Re-slug on a retitle only while the article has never been live, so no
     // published URL can break.
     const slug =

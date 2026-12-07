@@ -3,14 +3,14 @@
 import axios from "axios"
 
 import { apiErrorMessage } from "@/lib/journal/apiError"
-import { ImagePlus, Loader2, Plus, Send, Trash2, X } from "lucide-react"
-import Image from "next/image"
+import { ExternalLink, Loader2, Plus, Send, Trash2, UserRoundPen, X } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import toast from "react-hot-toast"
 
 import FileUpload from "@/components/FileUpload"
 import { ArticleEditor } from "@/components/journal/ArticleEditor"
+import { AuthorAvatar } from "@/components/journal/AuthorAvatar"
 import { CoverImage } from "@/components/journal/CoverImage"
 import { ArticleTerms } from "@/components/journal/ArticleTerms"
 import { Button } from "@/components/ui/button"
@@ -22,11 +22,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
 import { useI18n } from "@/components/providers/I18nProvider"
+import { langAttrs } from "@/lib/lang"
 
 export type ArticleFormCategory = { id: string; name: string; nameAr: string | null }
-export type ArticleFormTeacher = { id: string; name: string }
 
 export type ArticleFormInitial = {
   id?: string
@@ -37,29 +36,25 @@ export type ArticleFormInitial = {
   proposedCategory: string | null
   contentHtml: string
   resources: { label: string; url: string }[]
-  displayName: string
-  avatarUrl: string | null
-  bio: string | null
-  instagram: string | null
-  facebook: string | null
-  website: string | null
-  teacherId: string | null
 }
+
+/** The byline the article will carry — edited on the author profile, not here. */
+export type ArticleFormAuthor = { displayName: string; avatarUrl: string | null }
 
 interface ArticleFormProps {
   initial: ArticleFormInitial
   categories: ArticleFormCategory[]
-  teachers: ArticleFormTeacher[]
+  author: ArticleFormAuthor
 }
 
 /** The sentinel the category select uses for "none of these". */
 const OTHER = "__other__"
-const NO_TEACHER = "__none__"
 
-export function ArticleForm({ initial, categories, teachers }: ArticleFormProps) {
+export function ArticleForm({ initial, categories, author }: ArticleFormProps) {
   const router = useRouter()
   const { t } = useI18n()
   const f = t.journalForm
+  const p = t.journalProfile
 
   const [title, setTitle] = useState(initial.title)
   const [coverUrl, setCoverUrl] = useState(initial.coverUrl)
@@ -70,14 +65,6 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
   const [proposedCategory, setProposedCategory] = useState(initial.proposedCategory ?? "")
   const [contentHtml, setContentHtml] = useState(initial.contentHtml)
   const [resources, setResources] = useState(initial.resources)
-
-  const [displayName, setDisplayName] = useState(initial.displayName)
-  const [avatarUrl, setAvatarUrl] = useState(initial.avatarUrl)
-  const [bio, setBio] = useState(initial.bio ?? "")
-  const [instagram, setInstagram] = useState(initial.instagram ?? "")
-  const [facebook, setFacebook] = useState(initial.facebook ?? "")
-  const [website, setWebsite] = useState(initial.website ?? "")
-  const [teacherId, setTeacherId] = useState(initial.teacherId ?? NO_TEACHER)
 
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [busy, setBusy] = useState<"draft" | "submit" | null>(null)
@@ -100,13 +87,6 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
       proposedCategory: categoryId === OTHER ? proposedCategory : null,
       contentHtml,
       resources,
-      displayName,
-      avatarUrl,
-      bio,
-      instagram,
-      facebook,
-      website,
-      teacherId: teacherId === NO_TEACHER ? null : teacherId,
     }
 
     try {
@@ -290,114 +270,24 @@ export function ArticleForm({ initial, categories, teachers }: ArticleFormProps)
       </section>
 
       {/* --- The byline --------------------------------------------------- */}
-      <section className="space-y-5 rounded-2xl border border-beige bg-card p-5">
-        <div>
-          <h2 className="font-serif text-lg font-semibold">{f.aboutYou}</h2>
-          <p className="text-sm text-muted-foreground">
-            {f.aboutYouHint}
+      {/* Lives on the author profile. It opens in a new tab so a half-written
+          article is never lost on the way there. */}
+      <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-beige bg-card p-5">
+        <AuthorAvatar name={author.displayName} avatarUrl={author.avatarUrl} size={52} />
+        <div className="min-w-0 flex-1">
+          <p className="text-xs text-muted-foreground">{p.writingAs}</p>
+          <p {...langAttrs(author.displayName)} className="truncate font-semibold text-foreground">
+            {author.displayName}
           </p>
+          <p className="mt-1 text-xs text-muted-foreground">{p.writingAsHint}</p>
         </div>
-
-        <div className="flex items-start gap-4">
-          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border border-beige bg-paper">
-            {avatarUrl ? (
-              <Image src={avatarUrl} alt="" fill className="object-cover" unoptimized />
-            ) : (
-              <span className="flex h-full w-full items-center justify-center text-xl font-semibold text-clay">
-                {displayName.trim().charAt(0) || "؟"}
-              </span>
-            )}
-          </div>
-          <div className="flex-1">
-            <Field label={f.displayName}>
-              <Input
-                dir="rtl"
-                lang="ar"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="الاسم"
-              />
-            </Field>
-          </div>
-        </div>
-
-        <Field
-          label={f.picture}
-          hint={f.pictureHint}
-        >
-          {avatarUrl ? (
-            <Button type="button" variant="ghost" onClick={() => setAvatarUrl(null)}>
-              <ImagePlus className="me-2 h-4 w-4" />
-              {f.replacePicture}
-            </Button>
-          ) : (
-            <FileUpload
-              endpoint="userAvatar"
-              onChange={(url) => {
-                if (!url) return
-                setAvatarUrl(url)
-                toast.success(f.pictureUploaded)
-              }}
-            />
-          )}
-        </Field>
-
-        <Field label={f.shortBio} hint={f.optional}>
-          <Textarea
-            dir="rtl"
-            lang="ar"
-            rows={3}
-            value={bio}
-            onChange={(e) => setBio(e.target.value)}
-            placeholder="نبذة قصيرة عنك"
-          />
-        </Field>
-
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Instagram">
-            <Input
-              value={instagram}
-              onChange={(e) => setInstagram(e.target.value)}
-              placeholder="@handle"
-            />
-          </Field>
-          <Field label="Facebook">
-            <Input
-              value={facebook}
-              onChange={(e) => setFacebook(e.target.value)}
-              placeholder="@handle"
-            />
-          </Field>
-          <Field label={t.masterProfile.website}>
-            <Input
-              value={website}
-              onChange={(e) => setWebsite(e.target.value)}
-              placeholder="https://…"
-              type="url"
-            />
-          </Field>
-        </div>
-
-        {teachers.length > 0 && (
-          <Field
-            label={f.areYouMaster}
-            hint={f.areYouMasterHint}
-          >
-            <Select value={teacherId} onValueChange={setTeacherId}>
-              <SelectTrigger>
-                <SelectValue placeholder={f.no} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_TEACHER}>{f.no}</SelectItem>
-                {teachers.map((teacher) => (
-                  <SelectItem key={teacher.id} value={teacher.id}>
-                    {teacher.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-        )}
+        <Button asChild variant="outline">
+          <a href="/journal/profile" target="_blank" rel="noopener">
+            <UserRoundPen className="me-1.5 h-4 w-4" />
+            {p.editInNewTab}
+            <ExternalLink className="ms-1.5 h-3.5 w-3.5 opacity-60" />
+          </a>
+        </Button>
       </section>
 
       <ArticleTerms

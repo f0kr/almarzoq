@@ -36,15 +36,15 @@ function loadFonts() {
     readFile(join(FONT_DIR, "PlayfairDisplay-Bold.ttf")),
     readFile(join(FONT_DIR, "Inter-Medium.ttf")),
     readFile(join(FONT_DIR, "Inter-SemiBold.ttf")),
-    readFile(join(FONT_DIR, "IBMPlexSansArabic-SemiBold.ttf")),
-  ]).then(([playfair, interMedium, interSemiBold, plexArabic]) => [
+    readFile(join(FONT_DIR, "Alexandria-SemiBold.ttf")),
+  ]).then(([playfair, interMedium, interSemiBold, arabicFont]) => [
     { name: "Playfair", data: playfair, weight: 700 as const, style: "normal" as const },
     { name: "Inter", data: interMedium, weight: 500 as const, style: "normal" as const },
     { name: "Inter", data: interSemiBold, weight: 600 as const, style: "normal" as const },
     // satori falls back to this per-glyph for Arabic. It must be a distinct
     // family name — reusing "Playfair" would drop it as a duplicate weight and
     // satori then throws trying to shape Arabic with a Latin-only font.
-    { name: "PlexArabic", data: plexArabic, weight: 600 as const, style: "normal" as const },
+    { name: "Arabic", data: arabicFont, weight: 600 as const, style: "normal" as const },
   ])
 
   return fontsPromise
@@ -196,7 +196,7 @@ export async function GET(
             <div
               style={{
                 display: "flex",
-                fontFamily: hasArabic(courseTitle) ? "PlexArabic" : "Inter",
+                fontFamily: hasArabic(courseTitle) ? "Arabic" : "Inter",
                 fontWeight: 500,
                 fontSize: 25,
                 color: GREY,
@@ -208,7 +208,7 @@ export async function GET(
               style={{
                 display: "flex",
                 flexDirection: "column",
-                fontFamily: hasArabic(rawTitle) ? "PlexArabic" : "Playfair",
+                fontFamily: hasArabic(rawTitle) ? "Arabic" : "Playfair",
                 fontWeight: 700,
                 fontSize: titleSize,
                 lineHeight: 1.2,
