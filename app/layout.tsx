@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Playfair_Display, Geist_Mono, IBM_Plex_Sans_Arabic, Noto_Naskh_Arabic } from "next/font/google";
+import { Inter, Playfair_Display, Geist_Mono, Alexandria } from "next/font/google";
 import "./globals.css";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import ToasterProvider from "@/components/providers/ToasterProvider";
@@ -23,19 +23,12 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// Arabic companions to Inter / Playfair. They sit *behind* the Latin faces in
+// Arabic companion to Inter / Playfair. It sits *behind* the Latin faces in
 // the font stacks (globals.css), so Latin glyphs still come from Inter and
-// Playfair while Arabic glyphs — course titles in English mode, everything in
-// Arabic mode — get a designed face instead of the system fallback.
-const plexArabic = IBM_Plex_Sans_Arabic({
-  variable: "--font-arabic-sans",
-  subsets: ["arabic"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-const naskhArabic = Noto_Naskh_Arabic({
-  variable: "--font-arabic-serif",
+// Playfair while every Arabic glyph — body text and headings alike, course
+// titles in English mode, everything in Arabic mode — is set in Alexandria.
+const alexandria = Alexandria({
+  variable: "--font-arabic",
   subsets: ["arabic"],
   display: "swap",
 });
@@ -148,7 +141,7 @@ export default async function RootLayout({
     <SessionProvider>
     <html lang={locale} dir={dir}>
       <body
-        className={`${inter.variable} ${playfair.variable} ${geistMono.variable} ${plexArabic.variable} ${naskhArabic.variable} antialiased`}
+        className={`${inter.variable} ${playfair.variable} ${geistMono.variable} ${alexandria.variable} antialiased`}
       >
         <script
           type="application/ld+json"

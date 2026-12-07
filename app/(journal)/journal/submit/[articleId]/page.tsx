@@ -41,18 +41,11 @@ export default async function EditArticlePage({
     redirect("/journal/mine")
   }
 
-  const [categories, teachers] = await Promise.all([
-    db.journalCategory.findMany({
-      where: { isActive: true },
-      orderBy: [{ position: "asc" }, { name: "asc" }],
-      select: { id: true, name: true, nameAr: true },
-    }),
-    db.teacher.findMany({
-      where: { isPublished: true },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true },
-    }),
-  ])
+  const categories = await db.journalCategory.findMany({
+    where: { isActive: true },
+    orderBy: [{ position: "asc" }, { name: "asc" }],
+    select: { id: true, name: true, nameAr: true },
+  })
 
   const lastReview = article.reviews[0]
 
@@ -83,7 +76,7 @@ export default async function EditArticlePage({
       <div className="mt-8">
         <ArticleForm
           categories={categories}
-          teachers={teachers}
+          author={{ displayName: article.author.displayName, avatarUrl: article.author.avatarUrl }}
           initial={{
             id: article.id,
             title: article.title,
@@ -93,13 +86,6 @@ export default async function EditArticlePage({
             proposedCategory: article.proposedCategory,
             contentHtml: article.contentHtml,
             resources: article.resources.map((r) => ({ label: r.label, url: r.url })),
-            displayName: article.author.displayName,
-            avatarUrl: article.author.avatarUrl,
-            bio: article.author.bio,
-            instagram: article.author.instagram,
-            facebook: article.author.facebook,
-            website: article.author.website,
-            teacherId: article.author.teacherId,
           }}
         />
       </div>

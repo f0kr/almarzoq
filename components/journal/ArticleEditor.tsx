@@ -39,11 +39,21 @@ interface ArticleEditorProps {
   value: string
   onChange: (html: string) => void
   disabled?: boolean
+  /** Empty-editor prompt. Defaults to the article one. */
+  placeholder?: string
+  /** Height of the writing surface; the CV editor is shorter than an article's. */
+  minHeightClass?: string
 }
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
-export function ArticleEditor({ value, onChange, disabled }: ArticleEditorProps) {
+export function ArticleEditor({
+  value,
+  onChange,
+  disabled,
+  placeholder = "اكتب مقالك هنا…",
+  minHeightClass = "min-h-[420px]",
+}: ArticleEditorProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isUploading, setIsUploading] = useState(false)
   const { t } = useI18n()
@@ -81,7 +91,7 @@ export function ArticleEditor({ value, onChange, disabled }: ArticleEditorProps)
       // showOnlyCurrent: false so every empty caption gets `is-empty`, which
       // the caption placeholder in globals.css keys off. The body placeholder
       // is unaffected: its CSS only matches the first node of an empty editor.
-      Placeholder.configure({ placeholder: "اكتب مقالك هنا…", showOnlyCurrent: false }),
+      Placeholder.configure({ placeholder, showOnlyCurrent: false }),
       CharacterCount,
     ],
     content: value,
@@ -93,7 +103,7 @@ export function ArticleEditor({ value, onChange, disabled }: ArticleEditorProps)
         // true preview rather than an approximation.
         dir: "rtl",
         lang: "ar",
-        class: "prose-article min-h-[420px] px-4 py-4 outline-none",
+        class: `prose-article ${minHeightClass} px-4 py-4 outline-none`,
       },
     },
   })

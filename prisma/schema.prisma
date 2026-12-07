@@ -273,6 +273,9 @@ model EditorProfile {
   /// Author-supplied. Falls back to User.imageUrl, then generated initials.
   avatarUrl   String?
   bio         String?
+  /// Long-form CV for the public author page. Sanitised HTML from the profile
+  /// editor — never rendered without passing through lib/journal/sanitize.ts.
+  cv          String?
   instagram   String?
   facebook    String?
   website     String?

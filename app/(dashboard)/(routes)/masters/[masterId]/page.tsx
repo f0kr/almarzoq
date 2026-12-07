@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import { db } from "@/lib/db"
-import { ArrowLeft, BookOpen, GraduationCap } from "lucide-react"
+import { ArrowLeft, BookOpen, GraduationCap, Newspaper } from "lucide-react"
 import { formatPrice } from "@/lib/format"
 import { FaTwitter, FaLinkedin, FaYoutube, FaInstagram, FaFacebook, FaLink } from "react-icons/fa"
 import { Card, CardContent } from "@/components/ui/card"
@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { detectLang, langAttrs } from "@/lib/lang"
 import { getI18n } from "@/lib/i18n/server"
+import { liveArticleWhere } from "@/lib/journal/published"
 
 const iconForLink = (url: string) => {
   const lower = url.toLowerCase()
@@ -104,6 +105,11 @@ const master = await db.teacher.findUnique({
       where: { isPublished: true },
       include: { purchases: true },
       orderBy: { createdAt: "desc" },
+    },
+    // Their journal author profile — public only once an article is live.
+    editor: {
+      where: { articles: { some: liveArticleWhere() } },
+      select: { id: true },
     },
   },
 })
@@ -235,8 +241,17 @@ const master = await db.teacher.findUnique({
                   <p {...langAttrs(master.title)} className="text-sm text-muted-foreground">{master.title || t.masters.titleSoon}</p>
                 </div>
               </div>
-              {master.socialLinks.length > 0 && (
+              {(master.socialLinks.length > 0 || master.editor) && (
                 <div className="flex flex-wrap gap-2">
+                  {master.editor && (
+                    <Link
+                      href={`/journal/authors/${master.editor.id}`}
+                      className="flex items-center gap-2 rounded-full border border-clay/40 bg-clay-tint px-3 py-1.5 text-xs font-semibold text-clay transition hover:bg-clay hover:text-clay-tint"
+                    >
+                      <Newspaper className="h-4 w-4" />
+                      {t.masterProfile.journalPage}
+                    </Link>
+                  )}
                   {master.socialLinks.map((link) => {
                     const icon = iconForLink(link)
                     const label = icon !== "link" ? icon.charAt(0).toUpperCase() + icon.slice(1) : t.masterProfile.website

@@ -94,7 +94,8 @@ export default async function ArticlePage({
     author: {
       "@type": "Person",
       name: author.displayName,
-      ...(author.teacherId ? { url: `${BASE_URL}/masters/${author.teacherId}` } : {}),
+      url: `${BASE_URL}/journal/authors/${author.id}`,
+      ...(author.teacherId ? { sameAs: [`${BASE_URL}/masters/${author.teacherId}`] } : {}),
     },
     publisher: {
       "@type": "EducationalOrganization",
@@ -138,23 +139,22 @@ export default async function ArticlePage({
 
         {/* Byline */}
         <div className="mt-5 flex flex-wrap items-center gap-3 border-y border-beige py-4">
-          <AuthorAvatar name={author.displayName} avatarUrl={author.avatarUrl} size={44} />
+          <Link href={`/journal/authors/${author.id}`} className="shrink-0 rounded-full" tabIndex={-1} aria-hidden>
+            <AuthorAvatar name={author.displayName} avatarUrl={author.avatarUrl} size={44} />
+          </Link>
 
           <div className="min-w-0 flex-1">
-            <p {...langAttrs(author.displayName)} className="font-semibold text-foreground">
-              {author.teacherId ? (
-                <Link
-                  href={`/masters/${author.teacherId}`}
-                  className="hover:text-clay hover:underline"
-                >
-                  {author.displayName}
-                </Link>
-              ) : (
-                author.displayName
-              )}
+            <p className="font-semibold text-foreground">
+              <Link
+                {...langAttrs(author.displayName)}
+                href={`/journal/authors/${author.id}`}
+                className="hover:text-clay hover:underline"
+              >
+                {author.displayName}
+              </Link>
               {author.teacherId && (
-                <Badge variant="sage" className="ms-2 text-[10px]">
-                  {t.journal.academyMaster}
+                <Badge asChild variant="sage" className="ms-2 text-[10px] hover:bg-sage-deep">
+                  <Link href={`/masters/${author.teacherId}`}>{t.journal.academyMaster}</Link>
                 </Badge>
               )}
             </p>

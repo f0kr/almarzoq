@@ -50,13 +50,13 @@ function loadFonts() {
     readFile(join(FONT_DIR, "PlayfairDisplay-Bold.ttf")),
     readFile(join(FONT_DIR, "Inter-Medium.ttf")),
     readFile(join(FONT_DIR, "Inter-SemiBold.ttf")),
-    readFile(join(FONT_DIR, "IBMPlexSansArabic-SemiBold.ttf")),
-  ]).then(([playfair, interMedium, interSemiBold, plexArabic]) => [
+    readFile(join(FONT_DIR, "Alexandria-SemiBold.ttf")),
+  ]).then(([playfair, interMedium, interSemiBold, arabicFont]) => [
     { name: "Playfair", data: playfair, weight: 700 as const, style: "normal" as const },
     { name: "Inter", data: interMedium, weight: 500 as const, style: "normal" as const },
     { name: "Inter", data: interSemiBold, weight: 600 as const, style: "normal" as const },
     // Must stay a distinct family name — see the chapter card route for why.
-    { name: "PlexArabic", data: plexArabic, weight: 600 as const, style: "normal" as const },
+    { name: "Arabic", data: arabicFont, weight: 600 as const, style: "normal" as const },
   ])
 
   return fontsPromise
@@ -103,20 +103,20 @@ function loadLogo() {
   return logoPromise
 }
 
-type Family = "PlexArabic" | "Playfair" | "Inter"
+type Family = "Arabic" | "Playfair" | "Inter"
 type Weight = 500 | 600 | 700
 
 /** Text widths for every face the card uses, measured with HarfBuzz. */
 async function loadMeasure() {
-  const [playfair, interMedium, interSemiBold, plex] = await Promise.all([
+  const [playfair, interMedium, interSemiBold, arabic] = await Promise.all([
     measurerFor("PlayfairDisplay-Bold.ttf"),
     measurerFor("Inter-Medium.ttf"),
     measurerFor("Inter-SemiBold.ttf"),
-    measurerFor("IBMPlexSansArabic-SemiBold.ttf"),
+    measurerFor("Alexandria-SemiBold.ttf"),
   ])
   return (text: string, family: Family, weight: Weight, size: number) =>
-    (family === "PlexArabic"
-      ? plex
+    (family === "Arabic"
+      ? arabic
       : family === "Playfair"
         ? playfair
         : weight === 500
@@ -203,7 +203,7 @@ export async function GET(
   const arabic = hasArabic(article.title)
   const t = dictionaries[arabic ? "ar" : "en"]
   const fontFor = (text: string, latin: "Playfair" | "Inter"): Family =>
-    hasArabic(text) ? "PlexArabic" : latin
+    hasArabic(text) ? "Arabic" : latin
 
   /**
    * One run of text in a box exactly as wide as the text really is. satori
@@ -245,7 +245,7 @@ export async function GET(
 
   const descriptionText = storyDescription(article.contentHtml, article.excerpt)
   const descFamily = fontFor(descriptionText, "Inter")
-  const descWeight: Weight = descFamily === "PlexArabic" ? 600 : 500
+  const descWeight: Weight = descFamily === "Arabic" ? 600 : 500
   const description = descriptionText
     ? fitText(measure, descriptionText, descFamily, descWeight, [38, 35, 32, 30, 28], 5)
     : null
@@ -320,7 +320,7 @@ export async function GET(
           }}
         >
           {logo ? <img src={logo.src} width={48} height={48} /> : null}
-          {run(wordmark, arabic ? "PlexArabic" : "Inter", 600, arabic ? 30 : 24, {
+          {run(wordmark, arabic ? "Arabic" : "Inter", 600, arabic ? 30 : 24, {
             color: CLAY,
             letterSpacing: arabic ? 0 : 4,
           })}

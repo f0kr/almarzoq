@@ -223,6 +223,7 @@ export const en = {
     coursesBy: (name?: string | null) => `Courses by ${name || "this master"}`,
     noCourses: "No courses published yet.",
     noSocial: "This master hasn't added social links yet.",
+    journalPage: "Their journal articles",
   },
 
   about: {
@@ -398,6 +399,48 @@ export const en = {
     },
   },
 
+  journalAuthors: {
+    meetAuthors: "Meet the authors",
+    metaTitle: "Journal authors",
+    metaDescription:
+      "Meet the artists and learners writing for the Almrzoq Journal — read their stories and everything they've published.",
+    heading: "The writers behind the journal",
+    lede:
+      "Artists and learners from the academy community. Open a profile to read about the author and everything they've published.",
+    none: "No authors yet — publish the first article and you'll appear here.",
+    allAuthors: "All authors",
+    authorBadge: "Author",
+    about: "About",
+    noBio: "This author hasn't added a bio yet.",
+    articlesBy: (name: string) => `Articles by ${name}`,
+    masterPage: "Their academy page",
+    notFound: "Author not found",
+    metaFallback: (name: string) =>
+      `${name} writes for the Almrzoq Journal. Read their articles on drawing, painting and the practice of making art.`,
+  },
+
+  journalProfile: {
+    metaTitle: "Author profile",
+    heading: "Your author profile",
+    headingOther: (name: string) => `Editing ${name}'s profile`,
+    lede: "This is what readers see on your author page and next to every article you publish. Changes show straight away.",
+    basics: "The basics",
+    displayName: "Name shown on your articles",
+    shortBio: "Short bio",
+    shortBioHint: "A sentence or two, shown on author cards and at the top of your page. Up to 600 characters.",
+    cv: "CV",
+    cvHint: "Your story in full: training, exhibitions, awards, teaching. Shown on your author page. Optional.",
+    links: "Links",
+    save: "Save profile",
+    saved: "Profile saved",
+    viewPage: "View author page",
+    notPublicYet: "Your author page goes public once your first article is published.",
+    editProfile: "Edit profile",
+    writingAs: "Writing as",
+    writingAsHint: "Your name, picture, bio and CV live on your author profile and appear with every article you publish.",
+    editInNewTab: "Edit your author profile",
+  },
+
   journalForm: {
     mustAccept: "You must accept the publishing declaration before submitting",
     sentForReview: "Sent for review",
@@ -420,20 +463,11 @@ export const en = {
     add: "Add",
     noResources: "No resources added.",
     removeResource: "Remove resource",
-    aboutYou: "About you",
-    aboutYouHint:
-      "This is the byline on the article. It is saved to your editor profile and reused next time.",
-    displayName: "Name shown on the article",
     picture: "Profile picture",
-    pictureHint: "Optional. Without one we use your account picture, then your initial.",
+    pictureHint: "Optional. Without one, readers see your initial.",
     replacePicture: "Replace picture",
     pictureUploaded: "Picture uploaded",
-    shortBio: "Short bio",
     optional: "Optional.",
-    areYouMaster: "Are you one of the academy's masters?",
-    areYouMasterHint:
-      "Links the article to your master page. The admin confirms this during review.",
-    no: "No",
     submit: "Submit for review",
     saveDraft: "Save draft",
     acceptToSubmit: "Accept the declaration above to submit.",

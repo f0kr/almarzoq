@@ -30,6 +30,12 @@ export function slugify(input: string): string {
 }
 
 /**
+ * Static routes that live beside /journal/[slug]. Next.js resolves the static
+ * route first, so an article given one of these slugs could never be opened.
+ */
+const RESERVED_SLUGS = new Set(["authors", "mine", "profile", "submit"])
+
+/**
  * `slugify` plus a numeric suffix until `isTaken` says the slug is free.
  * Caller supplies the lookup so this works for any model — and can exclude the
  * row being renamed, so re-saving a category without changing its name doesn't
@@ -41,7 +47,7 @@ export async function uniqueSlug(
 ): Promise<string> {
   const base = slugify(input)
 
-  if (!(await isTaken(base))) return base
+  if (!RESERVED_SLUGS.has(base) && !(await isTaken(base))) return base
 
   for (let suffix = 2; suffix < 500; suffix++) {
     const candidate = `${base}-${suffix}`

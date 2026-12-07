@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { PenLine } from "lucide-react"
+import { PenLine, UserRoundPen } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -63,12 +63,20 @@ export default async function MyArticlesPage() {
     <main className="mx-auto max-w-4xl px-4 py-8 md:py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-serif text-3xl font-semibold text-foreground">{t.journal.myArticles}</h1>
-        <Button asChild variant="soft">
-          <Link href="/journal/submit">
-            <PenLine className="me-1.5 h-4 w-4" />
-            {t.journal.writeNew}
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href="/journal/profile">
+              <UserRoundPen className="me-1.5 h-4 w-4" />
+              {t.journalProfile.editProfile}
+            </Link>
+          </Button>
+          <Button asChild variant="soft">
+            <Link href="/journal/submit">
+              <PenLine className="me-1.5 h-4 w-4" />
+              {t.journal.writeNew}
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {articles.length === 0 ? (
