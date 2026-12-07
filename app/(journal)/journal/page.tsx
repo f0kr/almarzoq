@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Image from "next/image"
 import Link from "next/link"
 import { Suspense } from "react"
 import { PenLine, Users } from "lucide-react"
@@ -55,29 +56,45 @@ export default async function JournalPage({
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 md:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-3xl font-semibold text-foreground md:text-4xl">
+      {/* Banner: the journal's title over a painting. The gradient is the
+          same ink-to-clay wash the home page's path panels use, strong at
+          the bottom where the text sits. */}
+      <section className="relative isolate flex min-h-[260px] flex-col justify-end overflow-hidden rounded-[22px] shadow-xl shadow-clay/20 sm:min-h-[340px]">
+        <Image
+          src="/journal/hero.jpg"
+          alt=""
+          fill
+          priority
+          sizes="(max-width:1024px) 100vw, 992px"
+          className="-z-10 object-cover object-[50%_55%]"
+        />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/90 via-ink/40 to-clay/10" />
+        <p className="absolute end-4 top-3 text-[10px] text-cream/70 drop-shadow-sm">
+          {t.journal.heroCredit}
+        </p>
+        <div className="p-5 text-cream md:p-8">
+          <h1 className="font-serif text-3xl font-semibold drop-shadow-sm md:text-5xl">
             {t.journal.heading}
           </h1>
-          <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+          <p className="mt-2 max-w-xl text-sm text-cream/85 md:text-base">
             {t.journal.lede}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
-            <Link href="/journal/authors">
-              <Users className="me-1.5 h-4 w-4" />
-              {t.journalAuthors.meetAuthors}
-            </Link>
-          </Button>
-          <Button asChild variant="soft">
-            <Link href="/journal/submit">
-              <PenLine className="me-1.5 h-4 w-4" />
-              {t.journal.writeArticle}
-            </Link>
-          </Button>
-        </div>
+      </section>
+
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <Button asChild variant="outline">
+          <Link href="/journal/authors">
+            <Users className="me-1.5 h-4 w-4" />
+            {t.journalAuthors.meetAuthors}
+          </Link>
+        </Button>
+        <Button asChild variant="soft">
+          <Link href="/journal/submit">
+            <PenLine className="me-1.5 h-4 w-4" />
+            {t.journal.writeArticle}
+          </Link>
+        </Button>
       </div>
 
       <div className="mt-8">
