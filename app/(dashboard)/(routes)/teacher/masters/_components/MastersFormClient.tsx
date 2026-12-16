@@ -18,17 +18,20 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
+import { useI18n } from "@/components/providers/I18nProvider"
+import { useMemo } from 'react'
 
-const formSchema = z.object({
-    name: z.string().min(1, {
-        message: 'Name is required',
-    })
-})
+type FormValues = { name: string }
 
 export function MastersFormClient() {
     const router = useRouter()
+    const { t } = useI18n()
+    const formSchema = useMemo(
+        () => z.object({ name: z.string().min(1, { message: t.auth.nameRequired }) }),
+        [t]
+    )
 
-    const form = useForm<z.infer<typeof formSchema>>({
+    const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
         defaultValues: {
             name: ''
@@ -37,13 +40,13 @@ export function MastersFormClient() {
 
     const { isSubmitting, isValid } = form.formState
 
-    const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    const onSubmit = async (values: FormValues) => {
         try {
             const response = await axios.post("/api/masters", values)
             router.push(`/teacher/masters/${response.data.id}`)
-            toast.success("Master created successfully")
+            toast.success(t.teacher.masterCreated)
         } catch {
-            toast.error("Something went wrong. Please try again.")
+            toast.error(t.teacher.tryAgain)
         }
     }
 
@@ -56,13 +59,13 @@ export function MastersFormClient() {
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>
-                                Master Name
+                                {t.teacher.masterName}
                             </FormLabel>
                             <FormControl>
-                                <Input disabled={isSubmitting} placeholder="Master Name" {...field} />
+                                <Input disabled={isSubmitting} placeholder={t.teacher.masterName} {...field} />
                             </FormControl>
                             <FormDescription>
-                                This is the name of your master. It will be visible to your students.
+                                {t.teacher.masterNameHint}
                             </FormDescription>
                             <FormMessage />
                         </FormItem>
@@ -73,7 +76,7 @@ export function MastersFormClient() {
                         type='submit'
                         disabled={!isValid || isSubmitting}
                     >
-                        Continue
+                        {t.common.continue}
                     </Button>
                 </div>
             </form>

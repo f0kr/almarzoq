@@ -20,12 +20,14 @@ import { useState } from "react"
 import { useFieldArray } from "react-hook-form"
 import { cn } from "@/lib/utils"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useI18n } from "@/components/providers/I18nProvider"
+import { i18nMessage } from "@/lib/i18n/config"
 
 const SOCIAL_PLATFORMS = ['Instagram', 'Facebook', 'LinkedIn'] as const
 
 const socialLinkSchema = z.object({
     platform: z.enum(SOCIAL_PLATFORMS),
-    url: z.string().url('Please enter a valid URL').optional().or(z.literal(''))
+    url: z.string().url(i18nMessage('teacher.invalidUrl')).optional().or(z.literal(''))
 })
 
 const formSchema = z.object({
@@ -69,6 +71,7 @@ const formatSocialLinks = (links: z.infer<typeof socialLinkSchema>[]) => {
 export default function SocialLinksForm({ initialData, masterId }: SocialLinksFormProps) {
     const [isEditing, setIsEditing] = useState(false)
     const router = useRouter()
+    const { t } = useI18n()
 
     const form = useForm({
         resolver: zodResolver(formSchema),
@@ -87,28 +90,28 @@ export default function SocialLinksForm({ initialData, masterId }: SocialLinksFo
         try {
             const formattedLinks = formatSocialLinks(values.links || [])
             await axios.patch(`/api/masters/${masterId}`, { socialLinks: formattedLinks })
-            toast.success("Social links updated.")
+            toast.success(t.teacher.masterUpdated)
             setIsEditing(false)
             router.refresh()
         } catch {
-            toast.error("Something went wrong")
+            toast.error(t.common.somethingWentWrong)
         }
     }
 
     return (
         <div className="mt-6 border bg-muted rounded-lg p-4">
             <div className="font-medium flex items-center justify-between">
-                Social Links
+                {t.teacher.socialLinks}
                 <Button
                     onClick={() => setIsEditing(!isEditing)}
                     variant="ghost"
                 >
                     {isEditing ? (
-                        <>Cancel</>
+                        <>{t.common.cancel}</>
                     ) : (
                         <>
-                            <Pencil className="h-4 w-4 mr-2" />
-                            Edit
+                            <Pencil className="h-4 w-4 me-2" />
+                            {t.common.edit}
                         </>
                     )}
                 </Button>
@@ -116,7 +119,7 @@ export default function SocialLinksForm({ initialData, masterId }: SocialLinksFo
             {!isEditing && (
                 <div className='mt-2'>
                     {fields.length === 0 ? (
-                        <p className='text-sm text-muted-foreground italic'>No social links added</p>
+                        <p className='text-sm text-muted-foreground italic'>{t.teacher.noSocialLinks}</p>
                     ) : (
                         <div className='space-y-2'>
                             {fields.map((field, index) => (
@@ -206,12 +209,12 @@ export default function SocialLinksForm({ initialData, masterId }: SocialLinksFo
                             onClick={() => append({ platform: 'Instagram', url: '' })}
                             className='w-full'
                         >
-                            <Plus className='h-4 w-4 mr-2' />
-                            Add Link
+                            <Plus className='h-4 w-4 me-2' />
+                            {t.teacher.addLink}
                         </Button>
 
                         <div className='flex items-center gap-x-2'>
-                            <Button disabled={!isValid || isSubmitting} type='submit'>Save</Button>
+                            <Button disabled={!isValid || isSubmitting} type='submit'>{t.common.save}</Button>
                         </div>
                     </form>
                 </Form>

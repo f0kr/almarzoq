@@ -8,6 +8,7 @@ import toast from "react-hot-toast"
 import { ImageIcon, Pencil, PlusCircle } from "lucide-react"
 import { useState } from "react"
 import Image from "next/image"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 // Cover images are enforced to ~3:1 so they crop well at every viewport
 // (the public page shows a band between roughly 2.2:1 and 5:1).
@@ -51,34 +52,35 @@ interface CoverImageFormProps {
 export default function CoverImageForm({ initialData, masterId }: CoverImageFormProps) {
     const [isEditing, setIsEditing] = useState(false)
     const router = useRouter()
+    const { t } = useI18n()
 
     const onSubmit = async (values: { coverUrl: string }) => {
         try {
             await axios.patch(`/api/masters/${masterId}`, values)
-            toast.success("Cover image updated")
+            toast.success(t.teacher.imageUpdated)
             setIsEditing(false)
             router.refresh()
         } catch {
-            toast.error("Something went wrong")
+            toast.error(t.common.somethingWentWrong)
         }
     }
 
     return (
         <div className="mt-6 border bg-muted rounded-lg p-4">
             <div className="font-medium flex items-center justify-between">
-                Cover Image
+                {t.teacher.coverImage}
                 <Button onClick={() => setIsEditing(!isEditing)} variant="ghost">
-                    {isEditing && <>Cancel</>}
+                    {isEditing && <>{t.common.cancel}</>}
                     {!isEditing && !initialData.coverUrl && (
                         <>
-                            <PlusCircle className="h-4 w-4 mr-2" />
-                            Upload image
+                            <PlusCircle className="h-4 w-4 me-2" />
+                            {t.teacher.uploadImage}
                         </>
                     )}
                     {!isEditing && initialData.coverUrl && (
                         <>
-                            <Pencil className="h-4 w-4 mr-2" />
-                            Edit image
+                            <Pencil className="h-4 w-4 me-2" />
+                            {t.teacher.editImage}
                         </>
                     )}
                 </Button>
@@ -112,7 +114,7 @@ export default function CoverImageForm({ initialData, masterId }: CoverImageForm
                     />
                     <div className="text-xs text-muted-foreground mt-4">
                         Required: 3:1 aspect ratio, at least 1200×400px (e.g. 1500×500).
-                        Shown behind the profile image on the public page.
+                        {t.teacher.coverHint}
                     </div>
                 </div>
             )}

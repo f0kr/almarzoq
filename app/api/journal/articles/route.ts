@@ -5,6 +5,32 @@ import { parseArticleInput } from "@/lib/journal/articleInput"
 import { uniqueSlug } from "@/lib/journal/slug"
 import { TERMS_VERSION } from "@/lib/journal/terms"
 
+/**
+ * The byline lives on the author profile (edited at /journal/profile), not on
+ * the article. A first-time writer gets one seeded from their account.
+ */
+async function ensureAuthorProfile(userId: string) {
+  const existing = await db.editorProfile.findUnique({ where: { userId }, select: { id: true } })
+  if (existing) return existing
+
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { name: true, imageUrl: true },
+  })
+  // upsert, not create: two first submissions racing would otherwise collide
+  // on the unique userId.
+  return db.editorProfile.upsert({
+    where: { userId },
+    create: {
+      userId,
+      displayName: user?.name?.trim() || "كاتب",
+      avatarUrl: user?.imageUrl ?? null,
+    },
+    update: {},
+    select: { id: true },
+  })
+}
+
 /** Create an article — saved as a draft, or sent straight to the review queue. */
 export async function POST(req: Request) {
   try {
@@ -31,32 +57,7 @@ export async function POST(req: Request) {
       if (!category) return new NextResponse("That category is not available", { status: 400 })
     }
 
-    const user = await db.user.findUnique({
-      where: { id: userId },
-      select: { name: true, imageUrl: true },
-    })
-
-    const author = await db.editorProfile.upsert({
-      where: { userId },
-      create: {
-        userId,
-        displayName: data.author.displayName || user?.name || "كاتب",
-        // Falls back to the account's picture when the writer didn't supply one.
-        avatarUrl: data.author.avatarUrl ?? user?.imageUrl ?? null,
-        bio: data.author.bio,
-        instagram: data.author.instagram,
-        facebook: data.author.facebook,
-        website: data.author.website,
-      },
-      update: {
-        displayName: data.author.displayName,
-        avatarUrl: data.author.avatarUrl ?? user?.imageUrl ?? null,
-        bio: data.author.bio,
-        instagram: data.author.instagram,
-        facebook: data.author.facebook,
-        website: data.author.website,
-      },
-    })
+    const author = await ensureAuthorProfile(userId)
 
     const slug = await uniqueSlug(data.title, async (candidate) =>
       Boolean(

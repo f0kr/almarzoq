@@ -2,6 +2,7 @@
 
 import { cloneElement, isValidElement } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 interface SignInButtonProps {
   children?: React.ReactNode;
@@ -14,6 +15,7 @@ interface SignInButtonProps {
 export function SignInButton({ children, forceRedirectUrl }: SignInButtonProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const { t } = useI18n();
 
   const handleClick = () => {
     const redirectUrl = forceRedirectUrl ?? pathname ?? "/";
@@ -28,7 +30,7 @@ export function SignInButton({ children, forceRedirectUrl }: SignInButtonProps) 
 
   return (
     <button onClick={handleClick} className="font-semibold hover:underline">
-      Sign in
+      {t.common.signIn}
     </button>
   );
 }

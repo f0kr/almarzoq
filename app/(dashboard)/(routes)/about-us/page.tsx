@@ -1,33 +1,37 @@
 'use client';
 
 import React, { useRef, useEffect } from 'react';
-import { Contact, Contact2, ContactRound, Mail, MessageCircle, Phone } from 'lucide-react';
+import { Mail, MessageCircle, Phone } from 'lucide-react';
 import { FaInstagram, FaFacebook, FaTiktok, FaFacebookF, FaYoutube } from 'react-icons/fa';
+import { useI18n } from '@/components/providers/I18nProvider';
 import Image from 'next/image';
 import ExpandableText from '../../_components/ExpandableText';
 import Link from 'next/link';
 
 export default function AboutUsPage() {
   const carouselRef = useRef<HTMLDivElement | null>(null);
+  const { t, dir } = useI18n();
+  // scrollLeft runs negative in RTL, so "forward" is leftwards there.
+  const forward = dir === 'rtl' ? -1 : 1;
 
   const teamMembers = [
     {
-      name: 'Hasanin Al-Mrzoq',
-      role: 'Founder',
+      name: t.about.hasaninName,
+      role: t.about.roleFounder,
       instagram: 'https://www.instagram.com/hasanin_art?igsh=d2NjNnZra2Q2OG5t',
       facebook:  'https://www.facebook.com/share/1BhfVPtcWs/?mibextid=wwXIfr',
       profileImage: '/team/hasanin.jpg',
     },
     {
-      name: 'Mary',
-      role: 'Student Registration Officer',
+      name: t.about.maryName,
+      role: t.about.roleRegistration,
       instagram: null,
       facebook: null,
       profileImage: '/team/mary-profile.jpg',
     },
     {
       name: 'FiqrTech',
-      role: 'Development Team',
+      role: t.about.roleDev,
       social: 'https://www.instagram.com/fiqrtech?igsh=ZGcwOGgyeG0ydXN6',
       profileImage: '/team/fiqrtech-w&b.png',
     },
@@ -38,25 +42,25 @@ export default function AboutUsPage() {
       if (!carouselRef.current) return;
       const el = carouselRef.current;
       const scrollAmount = el.clientWidth; // page by container width
-      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 10) {
+      if (Math.abs(el.scrollLeft) + el.clientWidth >= el.scrollWidth - 10) {
         el.scrollTo({ left: 0, behavior: 'smooth' });
       } else {
-        el.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+        el.scrollBy({ left: scrollAmount * forward, behavior: 'smooth' });
       }
     }, 4500);
     return () => clearInterval(id);
-  }, []);
+  }, [forward]);
 
   const scrollPrev = () => {
     if (!carouselRef.current) return;
     const el = carouselRef.current;
-    el.scrollBy({ left: -el.clientWidth, behavior: 'smooth' });
+    el.scrollBy({ left: -el.clientWidth * forward, behavior: 'smooth' });
   };
 
   const scrollNext = () => {
     if (!carouselRef.current) return;
     const el = carouselRef.current;
-    el.scrollBy({ left: el.clientWidth, behavior: 'smooth' });
+    el.scrollBy({ left: el.clientWidth * forward, behavior: 'smooth' });
   };
 
   return (
@@ -68,9 +72,9 @@ export default function AboutUsPage() {
             <div className="max-w-4xl mx-auto">
               {/* Heading */}
               <div className="mb-8">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-primary mb-3">Almarzoq Academy</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-primary mb-3">{t.meta.siteName}</p>
                 <h2 className="font-serif text-4xl md:text-5xl font-semibold leading-[1.1] text-foreground">
-                  Teaching the <em className="italic text-primary">foundations</em> of fine art.
+                  {t.about.headingA}<em className="italic text-primary">{t.about.headingAccent}</em>{t.about.headingB}
                 </h2>
               </div>
               {/* Content */}
@@ -79,7 +83,7 @@ export default function AboutUsPage() {
                 <div>
                   <ExpandableText
                   previewLength={200}
-                  text='Al-Mrzoq Academy is an educational platform dedicated to individuals interested in fine arts. It seeks to teach and disseminate the academic foundations of various art forms from a practical perspective, while also presenting and clarifying the theoretical dimensions—such as the philosophy and history of art—for cultural and educational purposes.'
+                  text={t.about.p1}
                   >
                   </ExpandableText>
                 </div>
@@ -88,14 +92,14 @@ export default function AboutUsPage() {
                 <div className=''>
                   <Image
                   src="/team/hasanin.jpg"
-                  alt='hasanin almarzoq profile picture'
-                  className='float-left mr-4 mb-2 rounded-xl object-cover'
+                  alt={t.about.hasaninAlt}
+                  className='float-start me-4 mb-2 rounded-xl object-cover'
                   width={150}
                   height={110}
                   />
                   <ExpandableText
                   previewLength={250}
-                  text='The Academy was founded in 2024 by the artist Hasanin Al-Mrzoq, and has featured active contributions from professors and specialists in diverse fields, including art, architecture, medicine, marketing, programming, and others.'
+                  text={t.about.p2}
                   >
                   </ExpandableText>
                 </div>
@@ -103,7 +107,7 @@ export default function AboutUsPage() {
                 {/* Paragraph 3 */}
                 <div>
                   <ExpandableText
-                  text='Each year, the platform graduates hundreds of students from within Iraq and across different Arab countries, striving to create a genuine and lasting artistic impact on future generations through a rigorous and scientifically grounded approach.'
+                  text={t.about.p3}
                   >
                   </ExpandableText>
                 </div>
@@ -111,10 +115,10 @@ export default function AboutUsPage() {
               {/* Team Credits Slider */}
               <div className="mb-12 mt-6">
                 <div className="flex items-center justify-between mb-6">
-                  <h3 className="font-serif text-2xl md:text-3xl font-semibold">Meet our amazing team</h3>
+                  <h3 className="font-serif text-2xl md:text-3xl font-semibold">{t.about.team}</h3>
                   <div className="flex gap-2">
-                    <button onClick={scrollPrev} aria-label="Previous" className="w-10 h-10 rounded-lg bg-paper border border-beige text-grey hover:text-primary transition flex items-center justify-center">‹</button>
-                    <button onClick={scrollNext} aria-label="Next" className="w-10 h-10 rounded-lg bg-paper border border-beige text-grey hover:text-primary transition flex items-center justify-center">›</button>
+                    <button onClick={scrollPrev} aria-label={t.about.previous} className="w-10 h-10 rounded-lg bg-paper border border-beige text-grey hover:text-primary transition flex items-center justify-center">‹</button>
+                    <button onClick={scrollNext} aria-label={t.about.next} className="w-10 h-10 rounded-lg bg-paper border border-beige text-grey hover:text-primary transition flex items-center justify-center">›</button>
                   </div>
                 </div>
 
@@ -150,7 +154,7 @@ export default function AboutUsPage() {
                               </a>
                               </div>
                             ) : (
-                              <span className="text-sm text-muted-foreground">No public link</span>
+                              <span className="text-sm text-muted-foreground">{t.about.noPublicLink}</span>
                             )
                           }
                         </div>
@@ -212,7 +216,7 @@ export default function AboutUsPage() {
                       <Link
                       href='tel:+9647867559228'
                       >
-                      <p className="text-lg font-semibold text-foreground">+964 786 755 9228</p>
+                      <p dir="ltr" className="text-lg font-semibold text-foreground">+964 786 755 9228</p>
                       </Link>
                     </div>
                   </div>
@@ -223,7 +227,7 @@ export default function AboutUsPage() {
                   src='/logo-symbol.png'
                   width={200}
                   height={225}
-                  alt='Almarzoq academy logo'
+                  alt={t.meta.siteName}
                   />
                 </div>
               </div>

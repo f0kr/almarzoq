@@ -17,19 +17,22 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
+import { useI18n } from "@/components/providers/I18nProvider"
+import { useMemo } from 'react'
 
-const formSchema = z.object({
-    title: z.string().min(1, {
-        message: 'Title is required',
-    })
-})
+type FormValues = { title: string }
 
 
 export default function CreatePage() {
 
     const router = useRouter()
+    const { t } = useI18n()
+    const formSchema = useMemo(
+        () => z.object({ title: z.string().min(1, { message: t.teacher.titleRequired }) }),
+        [t]
+    )
 
-    const form = useForm<z.infer<typeof formSchema>>({
+    const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
         defaultValues: {
             title: ''
@@ -38,21 +41,21 @@ export default function CreatePage() {
 
     const {isSubmitting, isValid} = form.formState
 
-    const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    const onSubmit = async (values: FormValues) => {
         try{
           const response = await axios.post("/api/courses", values)
           router.push(`/teacher/courses/${response.data.id}`)
-          toast.success("Course created successfully")
+          toast.success(t.teacher.courseCreated)
         }catch {
-            toast.error("Something went wrong. Please try again.")
+            toast.error(t.teacher.tryAgain)
         }
     }
 
     return(
         <div className="max-w-5xl mx-auto flex md:items-center md:justify-center h-full p-6">
           <div className="max-w-lg w-full">
-            <h1 className='text-3xl font-semibold'>Name your <em className='italic text-primary'>course</em></h1>
-            <p className='text-sm text-muted-foreground mt-2'>What would you like to name your course? Don&apos;t worry, you can change this later.</p>
+            <h1 className='text-3xl font-semibold'>{t.teacher.nameYourA}<em className='italic text-primary'>{t.teacher.nameYourAccent}</em></h1>
+            <p className='text-sm text-muted-foreground mt-2'>{t.teacher.nameYourLede}</p>
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8 mt-8'>
                   <FormField
@@ -61,14 +64,14 @@ export default function CreatePage() {
                   render={({ field }) => (
                     <FormItem>
                         <FormLabel>
-                            Course Title
+                            {t.teacher.courseTitle}
                         </FormLabel>
                         <FormControl> 
-                            <Input disabled={isSubmitting} placeholder="Course Title" {...field} />
+                            <Input disabled={isSubmitting} placeholder={t.teacher.courseTitle} {...field} />
 
                         </FormControl>
                         <FormDescription>
-                            This is the title of your course. It will be visible to your students.
+                            {t.teacher.courseTitleHint}
                         </FormDescription>
                         <FormMessage />
                     </FormItem>
@@ -81,15 +84,14 @@ export default function CreatePage() {
                     type='button'
                     variant="ghost"
                     >
-                        Cancel
-
+                        {t.common.cancel}
                     </Button>
                     </Link>
                     <Button
                     type='submit'
                     disabled={!isValid || isSubmitting}
                     >
-                        Continue &rarr;
+                        {t.common.continue} {t.common.arrow}
                     </Button>
                   </div>
                 </form>

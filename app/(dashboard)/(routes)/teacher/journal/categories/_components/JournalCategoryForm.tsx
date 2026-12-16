@@ -21,9 +21,11 @@ import { PlusCircle } from "lucide-react"
 import { useState } from "react"
 import toast from "react-hot-toast"
 import { useRouter } from "next/navigation"
+import { useI18n } from "@/components/providers/I18nProvider"
+import { i18nMessage } from "@/lib/i18n/config"
 
 const formSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
+  name: z.string().min(2, i18nMessage("profile.nameMin")),
   nameAr: z.string().optional(),
 })
 
@@ -32,6 +34,7 @@ export default function JournalCategoryForm() {
   const toggleEditing = () => setIsEditing((prev) => !prev)
 
   const router = useRouter()
+  const { t } = useI18n()
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -46,14 +49,14 @@ export default function JournalCategoryForm() {
         name: values.name,
         nameAr: values.nameAr,
       })
-      toast.success("Category added")
+      toast.success(t.teacher.categoryAdded)
       form.reset({ name: "", nameAr: "" })
       toggleEditing()
       router.refresh()
     } catch (error) {
       // The API answers 409 with a readable sentence; show it rather than
       // the usual catch-all.
-      toast.error(apiErrorMessage(error, "Something went wrong."))
+      toast.error(apiErrorMessage(error, t.common.somethingWentWrong))
       console.log(error)
     }
   }
@@ -61,14 +64,14 @@ export default function JournalCategoryForm() {
   return (
     <div className="mt-6 border border-beige bg-card rounded-2xl p-4 md:w-[50%] w-[70%]">
       <div className="font-medium flex items-center justify-between">
-        Journal categories
+        {t.nav.journalCategories}
         <Button onClick={toggleEditing} variant="ghost">
           {isEditing ? (
-            "Cancel"
+            t.common.cancel
           ) : (
             <>
-              <PlusCircle className="h-4 w-4 mr-2" />
-              Add a category
+              <PlusCircle className="h-4 w-4 me-2" />
+              {t.teacher.addCategory}
             </>
           )}
         </Button>
@@ -76,7 +79,7 @@ export default function JournalCategoryForm() {
 
       {!isEditing && (
         <p className="text-sm mt-2 text-muted-foreground">
-          Writers pick one of these, or &quot;Other&quot; and propose their own.
+          {t.teacher.journalCatsHint}
         </p>
       )}
 
@@ -88,11 +91,11 @@ export default function JournalCategoryForm() {
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name (English)</FormLabel>
+                  <FormLabel>{t.teacher.nameEnglish}</FormLabel>
                   <FormControl>
                     <Input
                       disabled={isSubmitting}
-                      placeholder="e.g. Technique"
+                      placeholder={t.teacher.nameEnglishPlaceholder}
                       {...field}
                     />
                   </FormControl>
@@ -105,7 +108,7 @@ export default function JournalCategoryForm() {
               name="nameAr"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Arabic name (optional)</FormLabel>
+                  <FormLabel>{t.teacher.nameArabic}</FormLabel>
                   <FormControl>
                     <Input
                       dir="rtl"
@@ -116,8 +119,7 @@ export default function JournalCategoryForm() {
                     />
                   </FormControl>
                   <FormDescription>
-                    Shown to readers in the journal when set; the English name is
-                    used everywhere in this dashboard.
+                    {t.teacher.nameArabicHint}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -125,7 +127,7 @@ export default function JournalCategoryForm() {
             />
             <div className="flex items-center gap-x-2">
               <Button disabled={!isValid || isSubmitting} type="submit">
-                Save
+                {t.common.save}
               </Button>
             </div>
           </form>

@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth"
 import { SignInButton } from "@/components/auth/SignInButton"
 import { EmptyState } from "./EmptyState"
 import Reveal from "./Reveal"
+import { getI18n } from "@/lib/i18n/server"
 
 type CourseWithProgressWithCategory = Course & {
     category: Category | null
@@ -21,6 +22,7 @@ items
 }: CoursesListProps){
 
     const {userId} = await auth()
+    const { t } = await getI18n()
 
     return(
       <div>
@@ -34,7 +36,7 @@ items
                 chaptersLength={item.chapters.length}
                 price={item.price!}
                 progress={item.progress}
-                category={item?.category?.name! ? item.category.name : "Uncategorized"}
+                category={item?.category?.name || t.common.uncategorized}
                 masters={(item.teachers ?? []).filter((t)=> t.name).map((t)=> ({ name: t.name, profileUrl: t.profileUrl }))}
                 />
                 </Reveal>
@@ -43,19 +45,19 @@ items
         {items.length === 0 && userId && (
             <EmptyState
                 className="mt-10"
-                title="No courses found"
-                description="When you enroll in a course it will show up here. Explore the catalog to find your first one."
+                title={t.home.noCoursesTitle}
+                description={t.home.noCoursesBody}
             />
         )}
         {items.length === 0 && !userId && (
             <EmptyState
                 className="mt-10"
-                title="Sign in to track progress"
-                description="Your enrolled courses and progress will show up here."
+                title={t.home.signInToTrackTitle}
+                description={t.home.signInToTrackBody}
                 action={
                     <SignInButton mode="modal">
                         <button className="rounded-full bg-card px-6 py-2.5 text-sm font-semibold text-clay border border-clay transition hover:bg-paper">
-                            Sign in
+                            {t.common.signIn}
                         </button>
                     </SignInButton>
                 }

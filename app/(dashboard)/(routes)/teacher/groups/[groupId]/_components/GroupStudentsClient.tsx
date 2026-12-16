@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 type StudentRow = {
   id: string
@@ -53,6 +54,7 @@ export function GroupStudentsClient({
   onMove: (input: { studentId: string; toGroupId: string }) => Promise<void>
 }) {
   const router = useRouter()
+  const { t } = useI18n()
   const [isPending, startTransition] = React.useTransition()
 
   const [query, setQuery] = React.useState("")
@@ -99,11 +101,11 @@ export function GroupStudentsClient({
     startTransition(async () => {
       try {
         await onRemove(student.id)
-        toast.success("Student removed")
+        toast.success(t.teacher.studentRemoved)
         router.refresh()
       } catch (error) {
         console.log(error)
-        toast.error("Something went wrong")
+        toast.error(t.common.somethingWentWrong)
       }
     })
   }
@@ -112,11 +114,11 @@ export function GroupStudentsClient({
     startTransition(async () => {
       try {
         await onAdd(student.id)
-        toast.success("Student added")
+        toast.success(t.teacher.studentAdded)
         router.refresh()
       } catch (error) {
         console.log(error)
-        toast.error("Something went wrong")
+        toast.error(t.common.somethingWentWrong)
       }
     })
   }
@@ -127,12 +129,12 @@ export function GroupStudentsClient({
     startTransition(async () => {
       try {
         await onMove({ studentId: moveStudent.id, toGroupId })
-        toast.success("Student moved")
+        toast.success(t.teacher.studentMoved)
         closeMove()
         router.refresh()
       } catch (error) {
         console.log(error)
-        toast.error("Something went wrong")
+        toast.error(t.common.somethingWentWrong)
       }
     })
   }
@@ -141,7 +143,7 @@ export function GroupStudentsClient({
     <div className="space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <Input
-          placeholder="Search students..."
+          placeholder={t.teacher.searchStudents}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="max-w-sm"
@@ -151,12 +153,12 @@ export function GroupStudentsClient({
             disabled={isPending}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Filter" />
+              <SelectValue placeholder={t.teacher.filter} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All students</SelectItem>
-              <SelectItem value="inGroup">In group</SelectItem>
-              <SelectItem value="notInGroup">Not in group</SelectItem>
+              <SelectItem value="all">{t.teacher.allStudents}</SelectItem>
+              <SelectItem value="inGroup">{t.teacher.inGroup}</SelectItem>
+              <SelectItem value="notInGroup">{t.teacher.notInGroup}</SelectItem>
             </SelectContent>
           </Select>
           <div className="text-sm text-muted-foreground">
@@ -169,34 +171,34 @@ export function GroupStudentsClient({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>{t.teacher.col.name}</TableHead>
+              <TableHead>{t.teacher.col.email}</TableHead>
+              <TableHead>{t.teacher.colStatus}</TableHead>
+              <TableHead className="text-end">{t.common.actions}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={4} className="h-24 text-center">
-                  No students.
+                  {t.teacher.noStudents}
                 </TableCell>
               </TableRow>
             ) : (
               filtered.map((s) => (
                 <TableRow key={s.id}>
                   <TableCell className="font-medium">
-                    {s.fullName && s.fullName.trim() !== "" ? s.fullName : "Unknown"}
+                    {s.fullName && s.fullName.trim() !== "" ? s.fullName : t.teacher.unknown}
                   </TableCell>
                   <TableCell>{s.email && s.email.trim() !== "" ? s.email : "-"}</TableCell>
                   <TableCell>
                     <Badge
                       variant={s.inGroup ? "sage" : "level"}
                     >
-                      {s.inGroup ? "In group" : "Not added"}
+                      {s.inGroup ? t.teacher.inGroup : t.teacher.notAdded}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <div className="inline-flex items-center gap-2">
                       {!s.inGroup ? (
                         <Button
@@ -205,7 +207,7 @@ export function GroupStudentsClient({
                           disabled={isPending}
                           onClick={() => handleAdd(s)}
                         >
-                          Add
+                          {t.journalForm.add}
                         </Button>
                       ) : (
                         <>
@@ -216,7 +218,7 @@ export function GroupStudentsClient({
                             disabled={isPending || otherGroups.length === 0}
                             onClick={() => openMove(s)}
                           >
-                            Move
+                            {t.teacher.move}
                           </Button>
                           <ConfirmModal onConfirm={() => handleRemove(s)}>
                             <Button
@@ -225,7 +227,7 @@ export function GroupStudentsClient({
                               variant="destructive"
                               disabled={isPending}
                             >
-                              Remove
+                              {t.profile.remove}
                             </Button>
                           </ConfirmModal>
                         </>
@@ -242,7 +244,7 @@ export function GroupStudentsClient({
       <Dialog open={moveOpen} onOpenChange={(open) => (open ? setMoveOpen(true) : closeMove())}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Move student</DialogTitle>
+            <DialogTitle>{t.teacher.moveStudent}</DialogTitle>
             <DialogDescription>
               {moveStudent?.fullName && moveStudent.fullName.trim() !== ""
                 ? moveStudent.fullName
@@ -251,10 +253,10 @@ export function GroupStudentsClient({
           </DialogHeader>
 
           <div className="space-y-2">
-            <div className="text-sm font-medium">Destination group</div>
+            <div className="text-sm font-medium">{t.teacher.destinationGroup}</div>
             <Select value={toGroupId} onValueChange={setToGroupId} disabled={isPending}>
               <SelectTrigger>
-                <SelectValue placeholder="Select a group" />
+                <SelectValue placeholder={t.teacher.selectGroup} />
               </SelectTrigger>
               <SelectContent>
                 {otherGroups.map((g) => (
@@ -268,7 +270,7 @@ export function GroupStudentsClient({
 
           <DialogFooter>
             <Button type="button" variant="outline" disabled={isPending} onClick={closeMove}>
-              Cancel
+              {t.common.cancel}
             </Button>
             <Button
               type="button"
@@ -280,7 +282,7 @@ export function GroupStudentsClient({
               }
               onClick={handleMove}
             >
-              Move
+              {t.teacher.move}
             </Button>
           </DialogFooter>
         </DialogContent>

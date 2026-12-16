@@ -11,6 +11,7 @@ import toast from "react-hot-toast"
 import axios from "axios"
 import { useRouter } from "next/navigation"
 import { Input } from "@/components/ui/input"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface LecturesListProps {
     initialData: Course & {chapters: Chapter[]}
@@ -33,6 +34,7 @@ export const LecturesList = ({
     const [editTitle, setEditTitle] = useState<string>("")
     const [updatingMap, setUpdatingMap] = useState<Record<string, boolean>>({})
     const router = useRouter()
+    const { t } = useI18n()
 
     const toggleEditing = (id?: string, title?: string) => {
         if (!id) {
@@ -91,10 +93,10 @@ export const LecturesList = ({
         try {
             setIsLoading(true)
             await axios.delete(`/api/courses/${courseId}/lectures/${id}`)
-            toast.success('Lecture deleted successfully.')
+            toast.success(t.teacher.lectureDeleted)
             router.refresh()
         }catch (error) {
-            toast.error('Something went wrong while deleting the lecture.')
+            toast.error(t.common.somethingWentWrong)
             console.log(error)
         }finally {
             setIsLoading(false)
@@ -104,12 +106,12 @@ export const LecturesList = ({
         try {
             setUpdatingMap((m) => ({ ...m, [id]: true }))
             await axios.patch(`/api/courses/${courseId}/lectures/${id}`, { title: editTitle })
-            toast.success('Lecture title updated.')
+            toast.success(t.teacher.lectureUpdated)
             setEditingLectureId(null)
             setEditTitle("")
             router.refresh()
         } catch (error) {
-            toast.error('Something went wrong while updating the lecture title.')
+            toast.error(t.common.somethingWentWrong)
             console.log(error)
         } finally {
             setUpdatingMap((m) => ({ ...m, [id]: false }))
@@ -174,7 +176,7 @@ return (
                             value={editTitle}
                             onChange={(e) => setEditTitle(e.target.value)}
                             className="h-8 text-sm"
-                            placeholder="Lecture title"
+                            placeholder={t.teacher.lectureTitle}
                           />
                           <Button
                             size="icon"

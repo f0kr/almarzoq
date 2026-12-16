@@ -7,6 +7,7 @@ import { CheckCircle, XCircle } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import toast from "react-hot-toast"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface CourseProgressButtonProps {
     chapterId: string
@@ -29,6 +30,7 @@ export const CourseProgressButton = (
     const router = useRouter()
     const confetti = useConfettiStore()
     const [isLoading, setIsLoading] = useState(false)
+    const { t } = useI18n()
 
     const onClick = async ()=> {
         try{
@@ -45,11 +47,11 @@ export const CourseProgressButton = (
                 router.push(`/courses/${courseId}/chapters/${nextChapterId}`)
             }
 
-            toast.success("Progress updated")
+            toast.success(t.player.progressUpdated)
             router.refresh()
 
         } catch {
-            toast.error("Something went wrong")
+            toast.error(t.common.somethingWentWrong)
         }finally {
             setIsLoading(false)
         }
@@ -65,7 +67,7 @@ export const CourseProgressButton = (
         className="w-full md:w-auto"
 
         >
-            {isCompleted ? "Set uncompleted" : "Set completed"}
+            {isCompleted ? t.player.setUncompleted : t.player.setCompleted}
         </Button>
     )
 }

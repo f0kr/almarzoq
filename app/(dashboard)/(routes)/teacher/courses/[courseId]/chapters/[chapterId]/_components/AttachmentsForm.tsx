@@ -11,6 +11,7 @@ import { Attachment, Chapter, MuxData } from '@prisma/client'
 import FileUpload from '@/components/FileUpload'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
+import { useI18n } from "@/components/providers/I18nProvider"
 
 
 interface AttachmentsFormProps {
@@ -43,17 +44,18 @@ export default function AttachmentsForm({
     }
 
     const router = useRouter()
+    const { t } = useI18n()
 
 
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         try{
             await axios.post(`/api/courses/${courseId}/lectures/${lectureId}/chapters/${chapterId}/attachments`, values)
-            toast.success('Course updated.')
+            toast.success(t.teacher.courseUpdated)
             toggleEditing()
             router.refresh()
             
         }catch (error) {
-            toast.error('Something went wrong.')
+            toast.error(t.common.somethingWentWrong)
             console.log(error)
         }
     }
@@ -62,10 +64,10 @@ export default function AttachmentsForm({
         try {
             setDeletingId(id)
             await axios.delete(`/api/courses/${courseId}/lectures/${lectureId}/chapters/${chapterId}/attachments/${id}`)
-            toast.success('Attachment deleted.')
+            toast.success(t.teacher.attachmentDeleted)
             router.refresh()
         }catch {
-            toast.error('Something went wrong.')
+            toast.error(t.common.somethingWentWrong)
         } finally {
             setDeletingId(null)
         }
@@ -77,7 +79,7 @@ export default function AttachmentsForm({
             await axios.patch(`/api/courses/${courseId}/lectures/${lectureId}/chapters/${chapterId}/attachments/${id}`, { isFree })
             router.refresh()
         } catch(err) {
-            toast.error('Something went wrong.')
+            toast.error(t.common.somethingWentWrong)
             console.log(err)
         } finally {
             setIsUpdating(false)
@@ -87,17 +89,17 @@ export default function AttachmentsForm({
     return(
         <div className='mt-6 border border-beige bg-card rounded-2xl p-4'>
             <div className='font-medium flex items-center justify-between'>
-              Chapter Attachments
+              {t.teacher.chapterAttachments}
               <Button
               onClick={toggleEditing}
               variant="ghost">
                 {isEditing && (
-                    <>Cancel</>
+                    <>{t.common.cancel}</>
                 )}
                 {!isEditing && (
                     <>
-                    <PlusCircle className='h-4 w-4 mr-2'/>
-                    Add File
+                    <PlusCircle className='h-4 w-4 me-2'/>
+                    {t.teacher.addFile}
                     </>
                 )}
               </Button>
@@ -106,7 +108,7 @@ export default function AttachmentsForm({
                     <>
                     {initialData.attachments.length === 0 && (
                         <p className='text-sm text-muted-foreground mt-2 italic'>  
-                            No attachments added yet.
+                            {t.teacher.noAttachments}
                         </p>
                     )}
                     {initialData.attachments.length > 0 && (
@@ -119,12 +121,12 @@ export default function AttachmentsForm({
                                     px-3 py-2
                                     text-primary
                                 ">
-                                    <File className='h-4 w-4 mr-2 flex-shrink-0'/>
-                                    <p className='text-xs line-clamp-1 mr-auto'>
+                                    <File className='h-4 w-4 me-2 flex-shrink-0'/>
+                                    <p className='text-xs line-clamp-1 me-auto'>
                                         {attachment.name}
                                     </p>
-                                    <div className="flex items-center gap-2 ml-auto">
-                                        <span className={cn('text-xs font-medium text-primary', !attachment.isFree && 'text-xs font-medium text-primary')}>{attachment.isFree? "Free" : "Paid"}</span>
+                                    <div className="flex items-center gap-2 ms-auto">
+                                        <span className={cn('text-xs font-medium text-primary', !attachment.isFree && 'text-xs font-medium text-primary')}>{attachment.isFree ? t.common.free : t.teacher.paid}</span>
                                         <Checkbox
                                           disabled={isUpdating}
                                           checked={attachment.isFree}
@@ -139,7 +141,7 @@ export default function AttachmentsForm({
                                         </div>
                                     )}
                                     {deletingId !== attachment.id && (
-                                        <button onClick={()=> onDelete(attachment.id)} className='ml-2 hover:opacity-75 transition'>
+                                        <button onClick={()=> onDelete(attachment.id)} className='ms-2 hover:opacity-75 transition'>
                                             <X className='h-4 w-4'/>
                                         </button>
                                     )}
@@ -161,7 +163,7 @@ export default function AttachmentsForm({
                     }}
                     />
                     <div className='text-xs text-muted-foreground mt-4'>
-                        Add anything your student might need to complete the course.
+                        {t.teacher.attachmentsHint}
                     </div>
                 </div>
             )}

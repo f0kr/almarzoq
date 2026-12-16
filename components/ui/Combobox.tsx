@@ -4,6 +4,7 @@ import * as React from "react"
 import { Check, ChevronsUpDown } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/components/providers/I18nProvider"
 import { Button } from "@/components/ui/button"
 import {
   Command,
@@ -32,6 +33,7 @@ export function Combobox({
     }: ComboboxProps) {
 
   const [open, setOpen] = React.useState(false)
+  const { t } = useI18n()
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -45,14 +47,14 @@ export function Combobox({
           {value
             ? options.find((option) => option.value === value)?.label
             : "Select option..."}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-full p-0">
         <Command>
-          <CommandInput placeholder="Search option..." />
+          <CommandInput placeholder={t.common.searchOption} />
           <CommandList>
-            <CommandEmpty>No framework option.</CommandEmpty>
+            <CommandEmpty>{t.common.noOption}</CommandEmpty>
             <CommandGroup>
               {options.map((option) => (
                 <CommandItem
@@ -65,7 +67,7 @@ export function Combobox({
                 >
                   <Check
                     className={cn(
-                      "mr-2 h-4 w-4",
+                      "me-2 h-4 w-4",
                       value === option.value ? "opacity-100" : "opacity-0"
                     )}
                   />

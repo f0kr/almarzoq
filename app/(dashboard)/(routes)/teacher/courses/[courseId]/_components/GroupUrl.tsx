@@ -20,6 +20,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { GroupUrl } from "@prisma/client";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/components/providers/I18nProvider"
+import { i18nMessage } from "@/lib/i18n/config"
 
 interface Props {
   initialData: GroupUrl[];
@@ -27,10 +29,10 @@ interface Props {
 }
 
 const formSchema = z.object({
-  name: z.string().min(1, "Name is required"),
+  name: z.string().min(1, i18nMessage("auth.nameRequired")),
   url: z
     .string()
-    .url("Invalid URL")
+    .url(i18nMessage("teacher.invalidUrl"))
     .regex(
       /^(https?:\/\/)?((t\.me\/(\+?[A-Za-z0-9_-]+))|(chat\.whatsapp\.com\/[A-Za-z0-9]+))(\?[^#]*)?(#.*)?$/,
       "Must be a valid Telegram or WhatsApp group link",
@@ -40,6 +42,7 @@ const formSchema = z.object({
 export default function GroupUrlsForm({ initialData, courseId }: Props) {
   const [isCreating, setIsCreating] = useState(false);
   const router = useRouter();
+  const { t } = useI18n()
 
   const toggleCreating = () => setIsCreating((p) => !p);
 
@@ -56,36 +59,36 @@ export default function GroupUrlsForm({ initialData, courseId }: Props) {
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
       await axios.post(`/api/courses/${courseId}/groupURL`, values);
-      toast.success("Group added!");
+      toast.success(t.teacher.groupAdded);
       form.reset();
       toggleCreating();
       router.refresh();
     } catch (err) {
-      toast.error("Something went wrong.");
+      toast.error(t.common.somethingWentWrong);
     }
   };
 
   const onDelete = async (id: string) => {
     try {
       await axios.delete(`/api/courses/${courseId}/groupURL/${id}`);
-      toast.success("Group removed");
+      toast.success(t.teacher.groupRemoved);
       router.refresh();
     } catch (err) {
-      toast.error("Could not delete");
+      toast.error(t.teacher.couldNotDelete);
     }
   };
 
   return (
     <div className="mt-6 border border-beige bg-card rounded-2xl p-4">
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold">Group URLs</h3>
+        <h3 className="font-semibold">{t.teacher.groupUrls}</h3>
 
         <Button variant="ghost" onClick={toggleCreating}>
           {isCreating ? (
             "Cancel"
           ) : (
             <>
-              <PlusCircle className="h-4 w-4 mr-2" /> Add Group
+              <PlusCircle className="h-4 w-4 me-2" /> Add Group
             </>
           )}
         </Button>
@@ -102,12 +105,12 @@ export default function GroupUrlsForm({ initialData, courseId }: Props) {
               control={form.control}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Group Name</FormLabel>
+                  <FormLabel>{t.teacher.groupName}</FormLabel>
                   <FormControl>
                     <Input
                       disabled={isSubmitting}
                       {...field}
-                      placeholder="VIP Group"
+                      placeholder={t.teacher.groupNamePlaceholder}
                     />
                   </FormControl>
                   <FormMessage />
@@ -120,11 +123,12 @@ export default function GroupUrlsForm({ initialData, courseId }: Props) {
               control={form.control}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Group Link</FormLabel>
+                  <FormLabel>{t.teacher.groupLink}</FormLabel>
                   <FormControl>
                     <Input
                       disabled={isSubmitting}
                       placeholder="https://t.me/+inviteCode"
+                      type="url"
                       {...field}
                     />
                   </FormControl>
@@ -158,7 +162,7 @@ export default function GroupUrlsForm({ initialData, courseId }: Props) {
               key={g.id}
               className="flex items-center justify-between bg-white border rounded-md p-3"
             >
-              <div className="min-w-0 flex-1 mr-2">
+              <div className="min-w-0 flex-1 me-2">
                 <p className="font-medium truncate">{g.name}</p>
                 <p className="text-xs text-muted-foreground truncate">{g.url}</p>
               </div>

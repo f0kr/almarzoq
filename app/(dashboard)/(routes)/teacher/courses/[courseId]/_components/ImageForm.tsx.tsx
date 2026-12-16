@@ -10,6 +10,8 @@ import { useRouter } from 'next/navigation'
 import { Course } from '@prisma/client'
 import Image from 'next/image'
 import FileUpload from '@/components/FileUpload'
+import { useI18n } from "@/components/providers/I18nProvider"
+import { i18nMessage } from "@/lib/i18n/config"
 
 interface ImageFormProps {
     initialData: Course,
@@ -18,7 +20,7 @@ interface ImageFormProps {
 
 const formSchema = z.object({
     imageUrl: z.string().min(1, {
-        message: 'Image is required',
+        message: i18nMessage('teacher.imageRequired'),
     })
 })
 
@@ -35,17 +37,18 @@ export default function ImageForm({
     }
 
     const router = useRouter()
+    const { t } = useI18n()
 
 
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         try{
             await axios.patch(`/api/courses/${courseId}`, values)
-            toast.success('Image updated.')
+            toast.success(t.teacher.imageUpdated)
             toggleEditing()
             router.refresh()
             
         }catch (error) {
-            toast.error('Something went wrong.')
+            toast.error(t.common.somethingWentWrong)
             console.log(error)
         }
     }
@@ -53,23 +56,23 @@ export default function ImageForm({
     return(
         <div className='mt-6 border border-beige bg-card rounded-2xl p-4'>
             <div className='font-medium flex items-center justify-between'>
-              Course image
+              {t.teacher.courseImage}
               <Button
               onClick={toggleEditing}
               variant="ghost">
                 {isEditing && (
-                    <>Cancel</>
+                    <>{t.common.cancel}</>
                 )}
                 {!isEditing && !initialData.imageUrl &&(
                     <>
-                    <PlusCircle className='h-4 w-4 mr-2'/>
-                    Upload image
+                    <PlusCircle className='h-4 w-4 me-2'/>
+                    {t.teacher.uploadImage}
                     </>
                 )}
                 {!isEditing && initialData.imageUrl && (
                     <>
-                    <Pencil className='h-4 w-4 mr-2'/>
-                    Edit image
+                    <Pencil className='h-4 w-4 me-2'/>
+                    {t.teacher.editImage}
                     </>
                 )}
               </Button>

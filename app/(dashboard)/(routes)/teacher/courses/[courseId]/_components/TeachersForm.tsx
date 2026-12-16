@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils"
 import { Checkbox } from "@/components/ui/checkbox"
 import Link from "next/link"
 import { Input } from "@/components/ui/input"
+import { useI18n } from "@/components/providers/I18nProvider"
+import { i18nMessage } from "@/lib/i18n/config"
 
 interface TeachersFormProps {
   initialData: {
@@ -31,7 +33,7 @@ interface TeachersFormProps {
 }
 
 const formSchema = z.object({
-  teacherIds: z.array(z.string()).min(1, "Select at least one master."),
+  teacherIds: z.array(z.string()).min(1, i18nMessage("teacher.selectOneMaster")),
 })
 
 export default function TeachersForm({ initialData, courseId, options }: TeachersFormProps) {
@@ -39,6 +41,7 @@ export default function TeachersForm({ initialData, courseId, options }: Teacher
   const toggleEditing = () => setIsEditing((prev) => !prev)
 
   const router = useRouter()
+  const { t } = useI18n()
 
   const initialTeacherIds = useMemo(() => initialData.teachers.map((t) => t.id), [initialData.teachers])
 
@@ -54,11 +57,11 @@ export default function TeachersForm({ initialData, courseId, options }: Teacher
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
       await axios.patch(`/api/courses/${courseId}`, values)
-      toast.success("Masters updated.")
+      toast.success(t.teacher.mastersUpdated)
       toggleEditing()
       router.refresh()
     } catch (error) {
-      toast.error("Something went wrong.")
+      toast.error(t.common.somethingWentWrong)
       console.log(error)
     }
   }
@@ -83,12 +86,12 @@ export default function TeachersForm({ initialData, courseId, options }: Teacher
   return (
     <div className="mt-6 rounded-2xl border border-beige bg-card p-4">
       <div className="flex items-center justify-between font-medium">
-        Masters
+        {t.nav.masters}
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="sm" className="gap-1 text-xs">
             <Link href="/teacher/masters">
               <Plus className="h-4 w-4" />
-              Add master
+              {t.teacher.addMaster}
             </Link>
           </Button>
           <Button onClick={toggleEditing} variant="ghost" size="sm">
@@ -96,8 +99,8 @@ export default function TeachersForm({ initialData, courseId, options }: Teacher
               "Cancel"
             ) : (
               <>
-                <Pencil className="mr-2 h-4 w-4" />
-                Edit
+                <Pencil className="me-2 h-4 w-4" />
+                {t.common.edit}
               </>
             )}
           </Button>
@@ -106,7 +109,7 @@ export default function TeachersForm({ initialData, courseId, options }: Teacher
 
       {!isEditing && (
         <div className={cn("text-sm mt-2", selectedLabels.length === 0 && "text-muted-foreground italic")}>
-          {selectedLabels.length > 0 ? selectedLabels.join(", ") : "No masters assigned"}
+          {selectedLabels.length > 0 ? selectedLabels.join(t.common.listSeparator) : t.teacher.noMasters}
         </div>
       )}
 
@@ -118,18 +121,18 @@ export default function TeachersForm({ initialData, courseId, options }: Teacher
               name="teacherIds"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Select masters</FormLabel>
+                  <FormLabel>{t.teacher.selectMasters}</FormLabel>
                   <FormControl>
                     <div className="rounded-md border bg-white p-3 space-y-3">
                       <Input
-                        placeholder="Search masters..."
+                        placeholder={t.teacher.searchMasters}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         className="h-9"
                       />
                       <div className="max-h-64 overflow-auto space-y-2">
                         {filteredOptions.length === 0 && (
-                          <p className="text-xs text-muted-foreground px-1">No master found.</p>
+                          <p className="text-xs text-muted-foreground px-1">{t.teacher.noMasterFound}</p>
                         )}
                         {filteredOptions.map((option) => {
                           const isSelected = field.value?.includes(option.value)
@@ -167,12 +170,12 @@ export default function TeachersForm({ initialData, courseId, options }: Teacher
             />
             <div className="flex items-center gap-x-2">
               <Button disabled={!isValid || isSubmitting} type="submit">
-                Save
+                {t.common.save}
               </Button>
               <Button variant="outline" asChild size="sm" className="gap-1">
                 <Link href="/teacher/masters">
                   <ExternalLink className="h-4 w-4" />
-                  Manage masters
+                  {t.teacher.manageMasters}
                 </Link>
               </Button>
             </div>

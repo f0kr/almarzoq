@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useI18n } from "@/components/providers/I18nProvider"
 import Link from "next/link"
 import { PlusCircle } from "lucide-react"
 
@@ -36,6 +37,7 @@ export function DataTable<TData, TValue>({
   columns,
   data,
 }: DataTableProps<TData, TValue>) {
+    const { t } = useI18n()
     const [sorting, setSorting] = React.useState<SortingState>([])
     const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
     
@@ -58,7 +60,7 @@ export function DataTable<TData, TValue>({
   <div>
     <div className="flex items-center py-4 justify-between">
       <Input
-        placeholder="Filter courses"
+        placeholder={t.teacher.filterCourses}
         value={(table.getColumn("title")?.getFilterValue() as string) ?? ""}
         onChange={(event) =>
         table.getColumn("title")?.setFilterValue(event.target.value)
@@ -68,9 +70,9 @@ export function DataTable<TData, TValue>({
         <Link href="/teacher/create">
         <Button>
             <PlusCircle
-            className="h-4 w-4 mr-2"
+            className="h-4 w-4 me-2"
             />
-              New course
+              {t.teacher.newCourse}
         </Button>
         </Link>
     </div>
@@ -111,7 +113,7 @@ export function DataTable<TData, TValue>({
           ) : (
             <TableRow>
               <TableCell colSpan={columns.length} className="h-24 text-center">
-                No results.
+                {t.common.noResults}
               </TableCell>
             </TableRow>
           )}
@@ -126,7 +128,7 @@ export function DataTable<TData, TValue>({
           onClick={() => table.previousPage()}
           disabled={!table.getCanPreviousPage()}
         >
-          Previous
+          {t.common.previous}
         </Button>
         <Button
           variant="ghost"
@@ -135,7 +137,7 @@ export function DataTable<TData, TValue>({
           onClick={() => table.nextPage()}
           disabled={!table.getCanNextPage()}
         >
-          Next
+          {t.common.next}
         </Button>
       </div>
   </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useMemo, useState, Suspense } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -13,26 +13,32 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { AuthCard } from "@/components/auth/AuthCard";
 import { GoogleButton } from "@/components/auth/GoogleButton";
+import { useI18n } from "@/components/providers/I18nProvider";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
 
-const formSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  email: z.string().email("Enter a valid email"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-});
+const buildSchema = (t: Dictionary) =>
+  z.object({
+    name: z.string().min(1, t.auth.nameRequired),
+    email: z.string().email(t.auth.emailInvalid),
+    password: z.string().min(8, t.auth.passwordMin),
+  });
+type FormValues = z.infer<ReturnType<typeof buildSchema>>;
 
 function SignUpForm() {
   const searchParams = useSearchParams();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const { t } = useI18n();
+  const formSchema = useMemo(() => buildSchema(t), [t]);
 
   const redirectUrl = searchParams.get("redirect_url") ?? "/";
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: { name: "", email: "", password: "" },
   });
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+  const onSubmit = async (values: FormValues) => {
     setIsSubmitting(true);
     try {
       const res = await fetch("/api/auth/sign-up", {
@@ -42,12 +48,12 @@ function SignUpForm() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error ?? "Something went wrong");
+        toast.error(data.error ?? t.common.somethingWentWrong);
         return;
       }
       setSentTo(data.email ?? values.email);
     } catch {
-      toast.error("Something went wrong");
+      toast.error(t.common.somethingWentWrong);
     } finally {
       setIsSubmitting(false);
     }
@@ -55,19 +61,18 @@ function SignUpForm() {
 
   if (sentTo) {
     return (
-      <AuthCard title="Check your email" subtitle="One more step to activate your account">
+      <AuthCard title={t.auth.checkEmail} subtitle={t.auth.oneMoreStep}>
         <div className="flex flex-col items-center gap-4 text-center">
           <MailCheck className="h-10 w-10 text-clay" />
           <p className="text-sm text-muted-foreground">
-            We sent a confirmation link to{" "}
-            <span className="font-semibold text-ink">{sentTo}</span>. Click it
-            to activate your account, then sign in.
+            {t.auth.sentConfirmationA}{" "}
+            <span dir="ltr" className="font-semibold text-ink">{sentTo}</span>{t.auth.sentConfirmationB}
           </p>
           <Link
             href={`/sign-in?redirect_url=${encodeURIComponent(redirectUrl)}`}
             className="text-sm font-semibold text-clay hover:underline"
           >
-            Back to sign in
+            {t.auth.backToSignIn}
           </Link>
         </div>
       </AuthCard>
@@ -75,19 +80,19 @@ function SignUpForm() {
   }
 
   return (
-    <AuthCard title="Create your account" subtitle="Start learning with Almrzoq Academy">
+    <AuthCard title={t.auth.createAccountTitle} subtitle={t.auth.createAccountSubtitle}>
       <GoogleButton redirectUrl={redirectUrl} />
       <div className="my-6 flex items-center gap-3">
         <div className="h-px flex-1 bg-border" />
         <span className="text-xs uppercase tracking-wider text-muted-foreground">
-          or
+          {t.auth.or}
         </span>
         <div className="h-px flex-1 bg-border" />
       </div>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <div>
           <Input
-            placeholder="Full name"
+            placeholder={t.profile.fullName}
             autoComplete="name"
             disabled={isSubmitting}
             {...form.register("name")}
@@ -101,7 +106,7 @@ function SignUpForm() {
         <div>
           <Input
             type="email"
-            placeholder="Email"
+            placeholder={t.auth.email}
             autoComplete="email"
             disabled={isSubmitting}
             {...form.register("email")}
@@ -114,7 +119,7 @@ function SignUpForm() {
         </div>
         <div>
           <PasswordInput
-            placeholder="Password (8+ characters)"
+            placeholder={t.auth.passwordHint}
             autoComplete="new-password"
             disabled={isSubmitting}
             {...form.register("password")}
@@ -126,16 +131,16 @@ function SignUpForm() {
           )}
         </div>
         <Button type="submit" className="w-full rounded-full" disabled={isSubmitting}>
-          {isSubmitting ? "Creating account…" : "Create account"}
+          {isSubmitting ? t.auth.creatingAccount : t.auth.createAccount}
         </Button>
       </form>
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        Already have an account?{" "}
+        {t.auth.haveAccount}{" "}
         <Link
           href={`/sign-in?redirect_url=${encodeURIComponent(redirectUrl)}`}
           className="font-semibold text-clay hover:underline"
         >
-          Sign in
+          {t.common.signIn}
         </Link>
       </p>
     </AuthCard>

@@ -37,7 +37,9 @@ function Progress({
     <ProgressPrimitive.Root
       data-slot="progress"
       className={cn(
-        "bg-beige relative h-2 w-full overflow-hidden rounded-full",
+        // The indicator slides in with a physical translateX; mirroring the
+        // track makes it fill from the reading-start edge in RTL.
+        "bg-beige relative h-2 w-full overflow-hidden rounded-full rtl:-scale-x-100",
         className
       )}
       {...props}

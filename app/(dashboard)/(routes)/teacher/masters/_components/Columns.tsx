@@ -9,6 +9,7 @@ import { ArrowUpDown,Edit, MoreHorizontal } from "lucide-react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { MasterDelete } from "./MasterDelete"
+import { T } from "@/components/i18n/T"
 
 
 export const columns: ColumnDef<Teacher>[] = [
@@ -20,8 +21,8 @@ export const columns: ColumnDef<Teacher>[] = [
             variant="ghost"
             onClick={()=> column.toggleSorting(column.getIsSorted() === "asc")}
             >
-             Name
-             <ArrowUpDown className="ml-2 h-4 w-4"/>
+             <T get={(t) => t.teacher.col.name} />
+             <ArrowUpDown className="ms-2 h-4 w-4"/>
             </Button>
         )
     },
@@ -32,7 +33,7 @@ export const columns: ColumnDef<Teacher>[] = [
             <div className="flex items-center gap-3">
                 <Image
                     src={profileUrl || "/icons/default-avatar.png"}
-                    alt={name || "Master Avatar"}
+                    alt={name || ""}
                     width={32}
                     height={32}
                     className="rounded-full object-cover"
@@ -51,8 +52,8 @@ export const columns: ColumnDef<Teacher>[] = [
             variant="ghost"
             onClick={()=> column.toggleSorting(column.getIsSorted() === "asc")}
             >
-             Title
-             <ArrowUpDown className="ml-2 h-4 w-4"/>
+             <T get={(t) => t.teacher.col.title} />
+             <ArrowUpDown className="ms-2 h-4 w-4"/>
             </Button>
         )
     },
@@ -65,8 +66,8 @@ export const columns: ColumnDef<Teacher>[] = [
             variant="ghost"
             onClick={()=> column.toggleSorting(column.getIsSorted() === "asc")}
             >
-             Bio
-             <ArrowUpDown className="ml-2 h-4 w-4"/>
+             <T get={(t) => t.teacher.col.bio} />
+             <ArrowUpDown className="ms-2 h-4 w-4"/>
             </Button>
         )
     },
@@ -87,8 +88,8 @@ export const columns: ColumnDef<Teacher>[] = [
             variant="ghost"
             onClick={()=> column.toggleSorting(column.getIsSorted() === "asc")}
             >
-                Published
-             <ArrowUpDown className="ml-2 h-4 w-4"/>
+                <T get={(t) => t.teacher.col.published} />
+             <ArrowUpDown className="ms-2 h-4 w-4"/>
             </Button>
         )
     },
@@ -97,7 +98,7 @@ export const columns: ColumnDef<Teacher>[] = [
 
         return(
             <Badge variant={isPublished ? "sage" : "clay"}>
-                {isPublished? "Published" : "Draft"}
+                {isPublished ? <T get={(t) => t.teacher.published} /> : <T get={(t) => t.teacher.draft} />}
             </Badge>
         )
     }
@@ -112,7 +113,7 @@ export const columns: ColumnDef<Teacher>[] = [
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button variant="ghost" className="h-4 w-4">
-                        <span className="sr-only">Open menu</span>
+                        <span className="sr-only"><T get={(t) => t.nav.openMenu} /></span>
                         <MoreHorizontal className="h-4 w-4"/>
                     </Button>
                 </DropdownMenuTrigger>
@@ -127,7 +128,7 @@ export const columns: ColumnDef<Teacher>[] = [
                         onSelect={() => router.push(`/teacher/masters/${id}`)}
                     >
                         <Edit className="h-4 w-4" />
-                        Edit
+                        <T get={(t) => t.common.edit} />
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

@@ -13,6 +13,7 @@ import { Actions } from "./_components/Actions"
 import LecturesForm from "./_components/LecturesForm"
 import GroupUrlsForm from "./_components/GroupUrl"
 import TeachersForm from "./_components/TeachersForm"
+import { getI18n } from "@/lib/i18n/server"
 
 export default async function CoursePage({
     params
@@ -23,6 +24,7 @@ export default async function CoursePage({
   
   const {userId} = await auth()
   const { courseId } = await params
+  const { t } = await getI18n()
 
   if (!userId) {
     redirect("/")
@@ -105,16 +107,16 @@ export default async function CoursePage({
   <>
   {!course.isPublished && (
     <Banner
-    label="This course is unpublished."
+    label={t.teacher.courseUnpublishedBanner}
     />
   )}
     <div className="p-6">
         <div className="flex items-center justify-between">
             <div className="flex flex-col gap-y-2">
                 <h1 className="text-2xl font-medium">
-                    Course setup
+                    {t.teacher.courseSetup}
                 </h1>
-                <span className="text-sm text-foreground">Complete all fields {completionText}</span>
+                <span className="text-sm text-foreground">{t.teacher.completeFields} {completionText}</span>
             </div>
             <Actions
             disabled={!isComplete}
@@ -127,7 +129,7 @@ export default async function CoursePage({
                 <div className="flex items-center gap-x-2">
                     <IconBadge icon={LayoutDashboard}/>
                     <h2 className="text-xl">
-                        Customize your course
+                        {t.teacher.customizeCourse}
                     </h2>
                 </div>
                 <TitleForm
@@ -152,7 +154,7 @@ export default async function CoursePage({
                 options={masters.map((master)=>({
                   label: master.name,
                   value: master.id,
-                  title: master.title || "Title coming soon"
+                  title: master.title || t.masters.titleSoon
                 }))}/>
                 <GroupUrlsForm
                 initialData={course.groupUrls}
@@ -163,7 +165,7 @@ export default async function CoursePage({
                 <div className="flex items-center gap-x-2">
                   <IconBadge icon={ListCheck}/>
                   <h2 className="text-xl">
-                    Course chapters
+                    {t.teacher.courseChapters}
                   </h2>
                 </div>
                 <LecturesForm
@@ -176,7 +178,7 @@ export default async function CoursePage({
               <div className="flex items-center gap-x-2">
                 <IconBadge icon={CircleDollarSign}/>
                 <h2 className="text-xl">
-                  Sell Your Course
+                  {t.teacher.sellCourse}
                 </h2>
               </div>
               <PriceForm

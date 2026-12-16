@@ -5,21 +5,26 @@ import { ArrowLeft, Clock, Eye, Facebook, Globe, Instagram, Link2 } from "lucide
 
 import { AuthorAvatar } from "@/components/journal/AuthorAvatar"
 import { CoverImage } from "@/components/journal/CoverImage"
+import { ShareLink } from "@/components/journal/ShareLink"
 import { ShareStory } from "@/components/journal/ShareStory"
+import { shortPath } from "@/lib/journal/shortLink"
 import { ViewPing } from "@/components/journal/ViewPing"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { db } from "@/lib/db"
+import { liveArticleWhere } from "@/lib/journal/published"
 import { detectLang, langAttrs } from "@/lib/lang"
+import { getI18n } from "@/lib/i18n/server"
+import { intlLocale } from "@/lib/i18n/config"
+import { journalCategoryName } from "@/lib/journal/categoryName"
 
 const BASE_URL = "https://www.almrzoq.academy"
 
-const dateFormat = new Intl.DateTimeFormat("ar", { dateStyle: "long" })
 
 /** Only a live article is readable; a scheduled one must 404 until its date. */
 async function getPublishedArticle(slug: string) {
   return db.article.findFirst({
-    where: { slug: decodeURIComponent(slug), status: "PUBLISHED", publishedAt: { lte: new Date() } },
+    where: { slug: decodeURIComponent(slug), ...liveArticleWhere() },
     include: {
       author: true,
       category: true,
@@ -33,9 +38,10 @@ export async function generateMetadata({
 }: Readonly<{ params: Promise<{ slug: string }> }>): Promise<Metadata> {
   const { slug } = await params
   const article = await getPublishedArticle(slug)
+  const { t } = await getI18n()
 
   if (!article) {
-    return { title: "Article not found", robots: { index: false, follow: false } }
+    return { title: t.journal.notFound, robots: { index: false, follow: false } }
   }
 
   const description = article.excerpt ?? undefined
@@ -71,6 +77,8 @@ export default async function ArticlePage({
 
   if (!article) notFound()
 
+  const { t, locale } = await getI18n()
+  const dateFormat = new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: "long" })
   const { author } = article
 
   const jsonLd = {
@@ -86,7 +94,8 @@ export default async function ArticlePage({
     author: {
       "@type": "Person",
       name: author.displayName,
-      ...(author.teacherId ? { url: `${BASE_URL}/masters/${author.teacherId}` } : {}),
+      url: `${BASE_URL}/journal/authors/${author.id}`,
+      ...(author.teacherId ? { sameAs: [`${BASE_URL}/masters/${author.teacherId}`] } : {}),
     },
     publisher: {
       "@type": "EducationalOrganization",
@@ -103,48 +112,53 @@ export default async function ArticlePage({
       />
       <ViewPing articleId={article.id} />
 
-      <article className="mx-auto max-w-3xl px-4 py-8 md:py-10">
-        <Button asChild variant="ghost" size="sm" className="mb-6">
-          <Link href="/journal">
-            <ArrowLeft className="mr-1.5 h-4 w-4" />
-            All articles
-          </Link>
-        </Button>
-
-        {article.category && (
-          <Badge variant="clay">{article.category.nameAr ?? article.category.name}</Badge>
-        )}
+      <article className="mx-auto max-w-3xl px-6 py-8 sm:px-10 md:py-12">
+        {/* One row: back link at the start, category at the end. The "ghost"
+            variant here is a solid ink pill, so the text keeps the variant's
+            own cream colour — overriding it to grey made it unreadable. */}
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <Button asChild variant="ghost" size="sm" className="rounded-full px-3.5">
+            <Link href="/journal">
+              <ArrowLeft className="me-1.5 h-4 w-4 rtl:rotate-180" />
+              {t.journal.allArticles}
+            </Link>
+          </Button>
+          {article.category && (
+            <Badge variant="clay" className="shrink-0">
+              {journalCategoryName(article.category, locale)}
+            </Badge>
+          )}
+        </div>
 
         <h1
           {...langAttrs(article.title)}
-          className="bidi-plaintext mt-3 break-words font-serif text-3xl font-semibold leading-tight text-foreground md:text-4xl"
+          className="bidi-plaintext break-words font-serif text-3xl font-semibold leading-tight text-foreground md:text-4xl"
         >
           {article.title}
         </h1>
 
         {/* Byline */}
         <div className="mt-5 flex flex-wrap items-center gap-3 border-y border-beige py-4">
-          <AuthorAvatar name={author.displayName} avatarUrl={author.avatarUrl} size={44} />
+          <Link href={`/journal/authors/${author.id}`} className="shrink-0 rounded-full" tabIndex={-1} aria-hidden>
+            <AuthorAvatar name={author.displayName} avatarUrl={author.avatarUrl} size={44} />
+          </Link>
 
           <div className="min-w-0 flex-1">
             <p className="font-semibold text-foreground">
-              {author.teacherId ? (
-                <Link
-                  href={`/masters/${author.teacherId}`}
-                  className="hover:text-clay hover:underline"
-                >
-                  {author.displayName}
-                </Link>
-              ) : (
-                author.displayName
-              )}
+              <Link
+                {...langAttrs(author.displayName)}
+                href={`/journal/authors/${author.id}`}
+                className="hover:text-clay hover:underline"
+              >
+                {author.displayName}
+              </Link>
               {author.teacherId && (
-                <Badge variant="sage" className="ml-2 text-[10px]">
-                  Academy master
+                <Badge asChild variant="sage" className="ms-2 text-[10px] hover:bg-sage-deep">
+                  <Link href={`/masters/${author.teacherId}`}>{t.journal.academyMaster}</Link>
                 </Badge>
               )}
             </p>
-            <p dir="rtl" className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {article.publishedAt && dateFormat.format(article.publishedAt)}
             </p>
           </div>
@@ -165,7 +179,7 @@ export default async function ArticlePage({
               </Button>
             )}
             {author.website && (
-              <Button asChild size="icon" variant="ghost" aria-label="Website">
+              <Button asChild size="icon" variant="ghost" aria-label={t.masterProfile.website}>
                 <a href={author.website} target="_blank" rel="noopener noreferrer nofollow">
                   <Globe className="h-4 w-4" />
                 </a>
@@ -177,7 +191,7 @@ export default async function ArticlePage({
             {article.readingMinutes && (
               <span className="flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5" />
-                {article.readingMinutes} min
+                {t.journal.minutes(article.readingMinutes)}
               </span>
             )}
             <span className="flex items-center gap-1">
@@ -187,9 +201,11 @@ export default async function ArticlePage({
           </div>
         </div>
 
-        <div className="mt-5">
+        <div className="mt-5 flex flex-wrap gap-2">
+          <ShareLink title={article.title} shortPath={shortPath(article.id)} />
           <ShareStory
             title={article.title}
+            shortPath={shortPath(article.id)}
             storyUrl={`/api/og/journal/${encodeURIComponent(article.slug)}?v=${article.updatedAt.getTime().toString(36)}`}
           />
         </div>
@@ -197,7 +213,8 @@ export default async function ArticlePage({
         {article.coverUrl && (
           <CoverImage
             src={article.coverUrl}
-            className="mt-6 aspect-[4/3] rounded-2xl sm:aspect-video"
+            fit="mounted"
+            className="mt-8"
             sizes="(max-width:768px) 100vw, 768px"
             priority
           />
@@ -208,13 +225,13 @@ export default async function ArticlePage({
         <div
           dir="rtl"
           lang="ar"
-          className="prose-article mt-8"
+          className="prose-article mt-10"
           dangerouslySetInnerHTML={{ __html: article.contentHtml }}
         />
 
         {article.resources.length > 0 && (
           <section dir="rtl" lang="ar" className="mt-10 rounded-2xl border border-beige bg-paper p-5">
-            <h2 className="font-serif text-lg font-semibold text-foreground">المصادر</h2>
+            <h2 lang={locale} className="font-serif text-lg font-semibold text-foreground">{t.journal.resources}</h2>
             <ul className="mt-3 space-y-2">
               {article.resources.map((resource) => (
                 <li key={resource.id} className="flex items-start gap-2 text-sm">
@@ -237,7 +254,7 @@ export default async function ArticlePage({
           <section className="mt-8 flex gap-4 rounded-2xl border border-beige bg-card p-5">
             <AuthorAvatar name={author.displayName} avatarUrl={author.avatarUrl} size={52} />
             <div>
-              <p className="font-semibold text-foreground">{author.displayName}</p>
+              <p {...langAttrs(author.displayName)} className="font-semibold text-foreground">{author.displayName}</p>
               <p dir="rtl" lang="ar" className="bidi-plaintext mt-1 text-sm leading-7 text-muted-foreground">
                 {author.bio}
               </p>

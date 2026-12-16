@@ -1,26 +1,26 @@
 import type { Metadata } from "next"
+import Image from "next/image"
 import Link from "next/link"
 import { Suspense } from "react"
-import { Clock, Eye, PenLine } from "lucide-react"
+import { PenLine, Users } from "lucide-react"
 
-import { AuthorAvatar } from "@/components/journal/AuthorAvatar"
-import { CoverImage } from "@/components/journal/CoverImage"
+import { JournalArticleCard } from "@/components/journal/JournalArticleCard"
 import { JournalFilters } from "@/components/journal/JournalFilters"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { getArticles, getJournalEditors } from "@/actions/getArticles"
 import { db } from "@/lib/db"
-import { langAttrs } from "@/lib/lang"
+import { getI18n } from "@/lib/i18n/server"
 
-export const metadata: Metadata = {
-  title: "Journal",
-  description:
-    "مقالات يكتبها فنانون ومتعلمون في أكاديمية المرزوق عن الرسم والتصوير والفن الرقمي — Articles on drawing, painting and digital art from the Almrzoq Academy community.",
-  alternates: { canonical: "/journal" },
-  openGraph: { title: "Almrzoq Journal", url: "/journal", type: "website" },
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n()
+  return {
+    title: t.nav.journal,
+    description:
+      "مقالات يكتبها فنانون ومتعلمون في أكاديمية المرزوق عن الرسم والتصوير والفن الرقمي — Articles on drawing, painting and digital art from the Almrzoq Academy community.",
+    alternates: { canonical: "/journal" },
+    openGraph: { title: t.journal.brand, url: "/journal", type: "website" },
+  }
 }
-
-const dateFormat = new Intl.DateTimeFormat("ar", { dateStyle: "long" })
 
 export default async function JournalPage({
   searchParams,
@@ -34,6 +34,7 @@ export default async function JournalPage({
   }>
 }>) {
   const sp = await searchParams
+  const { t } = await getI18n()
 
   const [articles, categories, editors] = await Promise.all([
     getArticles({
@@ -55,20 +56,43 @@ export default async function JournalPage({
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 md:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-3xl font-semibold text-foreground md:text-4xl">
-            The Journal
+      {/* Banner: the journal's title over a painting. The gradient is the
+          same ink-to-clay wash the home page's path panels use, strong at
+          the bottom where the text sits. */}
+      <section className="relative isolate flex min-h-[260px] flex-col justify-end overflow-hidden rounded-[22px] shadow-xl shadow-clay/20 sm:min-h-[340px]">
+        <Image
+          src="/journal/hero.jpg"
+          alt=""
+          fill
+          priority
+          sizes="(max-width:1024px) 100vw, 992px"
+          className="-z-10 object-cover object-[50%_55%]"
+        />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/90 via-ink/40 to-clay/10" />
+        <p className="absolute end-4 top-3 text-[10px] text-cream/70 drop-shadow-sm">
+          {t.journal.heroCredit}
+        </p>
+        <div className="p-5 text-cream md:p-8">
+          <h1 className="font-serif text-3xl font-semibold drop-shadow-sm md:text-5xl">
+            {t.journal.heading}
           </h1>
-          <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            Writing from the academy&apos;s community — on technique, materials, and the
-            practice of making art.
+          <p className="mt-2 max-w-xl text-sm text-cream/85 md:text-base">
+            {t.journal.lede}
           </p>
         </div>
+      </section>
+
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <Button asChild variant="outline">
+          <Link href="/journal/authors">
+            <Users className="me-1.5 h-4 w-4" />
+            {t.journalAuthors.meetAuthors}
+          </Link>
+        </Button>
         <Button asChild variant="soft">
           <Link href="/journal/submit">
-            <PenLine className="mr-1.5 h-4 w-4" />
-            Write an article
+            <PenLine className="me-1.5 h-4 w-4" />
+            {t.journal.writeArticle}
           </Link>
         </Button>
       </div>
@@ -82,82 +106,18 @@ export default async function JournalPage({
       {articles.length === 0 ? (
         <p className="mt-10 rounded-2xl border border-dashed border-stone bg-paper p-10 text-center text-sm text-muted-foreground">
           {filtered
-            ? "No articles match these filters."
-            : "No articles published yet — yours could be the first."}
+            ? t.journal.noMatch
+            : t.journal.noneYet}
         </p>
       ) : (
         <>
           <p className="mt-6 text-xs text-muted-foreground">
-            {articles.length} {articles.length === 1 ? "article" : "articles"}
+            {t.journal.articleCount(articles.length)}
           </p>
           <ul className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {articles.map((article) => (
               <li key={article.id}>
-                <Link
-                  href={`/journal/${article.slug}`}
-                  className="group flex h-full flex-col overflow-hidden rounded-2xl border border-beige bg-card transition-all hover:-translate-y-0.5 hover:shadow-md"
-                >
-                  <CoverImage
-                    src={article.coverUrl}
-                    className="aspect-[16/10]"
-                    sizes="(max-width:640px) 100vw, (max-width:1024px) 50vw, 340px"
-                  >
-                    {article.category && (
-                      <Badge
-                        variant="category"
-                        className="absolute left-3 top-3 max-w-[calc(100%-1.5rem)] truncate"
-                      >
-                        {article.category.nameAr ?? article.category.name}
-                      </Badge>
-                    )}
-                  </CoverImage>
-
-                  <div className="flex flex-1 flex-col p-4">
-                    <h2
-                      {...langAttrs(article.title)}
-                      className="bidi-plaintext break-words font-serif text-lg font-semibold leading-snug text-foreground group-hover:text-clay"
-                    >
-                      {article.title}
-                    </h2>
-
-                    {article.excerpt && (
-                      <p
-                        dir="rtl"
-                        lang="ar"
-                        className="bidi-plaintext mt-2 line-clamp-3 text-sm leading-7 text-muted-foreground"
-                      >
-                        {article.excerpt}
-                      </p>
-                    )}
-
-                    <div className="mt-4 flex items-center gap-2 border-t border-beige pt-3">
-                      <AuthorAvatar
-                        name={article.author.displayName}
-                        avatarUrl={article.author.avatarUrl}
-                        size={28}
-                      />
-                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
-                        {article.author.displayName}
-                      </span>
-                      {article.readingMinutes && (
-                        <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                          <Clock className="h-3 w-3" />
-                          {article.readingMinutes}
-                        </span>
-                      )}
-                      <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                        <Eye className="h-3 w-3" />
-                        {article.viewCount}
-                      </span>
-                    </div>
-
-                    {article.publishedAt && (
-                      <p dir="rtl" className="mt-1 text-[11px] text-muted-foreground">
-                        {dateFormat.format(article.publishedAt)}
-                      </p>
-                    )}
-                  </div>
-                </Link>
+                <JournalArticleCard article={article} />
               </li>
             ))}
           </ul>

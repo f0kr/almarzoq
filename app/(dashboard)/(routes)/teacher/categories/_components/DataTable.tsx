@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
@@ -34,6 +35,7 @@ export function DataTable<TData, TValue>({
   columns,
   data,
 }: DataTableProps<TData, TValue>) {
+    const { t } = useI18n()
     const [sorting, setSorting] = React.useState<SortingState>([])
     const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
     
@@ -56,7 +58,7 @@ export function DataTable<TData, TValue>({
   <div>
     <div className="flex items-center py-4 justify-between">
       <Input
-        placeholder="Filter Categories"
+        placeholder={t.teacher.filterCategories}
         value={(table.getColumn("name")?.getFilterValue() as string) ?? ""}
         onChange={(event) =>
         table.getColumn("name")?.setFilterValue(event.target.value)
@@ -101,7 +103,7 @@ export function DataTable<TData, TValue>({
           ) : (
             <TableRow>
               <TableCell colSpan={columns.length} className="h-24 text-center">
-                No results.
+                {t.common.noResults}
               </TableCell>
             </TableRow>
           )}
@@ -116,7 +118,7 @@ export function DataTable<TData, TValue>({
           onClick={() => table.previousPage()}
           disabled={!table.getCanPreviousPage()}
         >
-          Previous
+          {t.common.previous}
         </Button>
         <Button
           variant="ghost"
@@ -125,7 +127,7 @@ export function DataTable<TData, TValue>({
           onClick={() => table.nextPage()}
           disabled={!table.getCanNextPage()}
         >
-          Next
+          {t.common.next}
         </Button>
       </div>
   </div>

@@ -7,6 +7,7 @@ import { Trash } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import toast from "react-hot-toast"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface ChapterActionsProps {
     disabled: boolean
@@ -25,6 +26,7 @@ export const ChapterActions = ({
 }: ChapterActionsProps) => {
 
     const router = useRouter()
+    const { t } = useI18n()
 
     const [isLoading, setIsLoading] = useState(false)
 
@@ -34,16 +36,16 @@ export const ChapterActions = ({
 
             if(isPublished){
                 await axios.patch(`/api/courses/${courseId}/lectures/${lectureId}/chapters/${chapterId}/unpublish`)
-                toast.success("Chapter unpublished")
+                toast.success(t.teacher.chapterUnpublished)
             }else{
                 await axios.patch(`/api/courses/${courseId}/lectures/${lectureId}/chapters/${chapterId}/publish`)
-                toast.success("Chapter published")
+                toast.success(t.teacher.chapterPublished)
             }
 
             router.refresh()
 
         }catch {
-            toast.error("Something went wrong")
+            toast.error(t.common.somethingWentWrong)
         }finally{
             setIsLoading(false)
         }
@@ -54,13 +56,13 @@ export const ChapterActions = ({
             setIsLoading(true)
 
             await axios.delete(`/api/courses/${courseId}/lectures/${lectureId}/chapters/${chapterId}`)
-            toast.success("Chapter deleted")
+            toast.success(t.teacher.chapterDeleted)
 
             router.refresh()
             router.push(`/teacher/courses/${courseId}`)
         }catch(error){
             console.log(error)
-            toast.error("Something went wrong")
+            toast.error(t.common.somethingWentWrong)
         }finally{
             setIsLoading(false)
         }
@@ -75,7 +77,7 @@ export const ChapterActions = ({
                 variant="outline"
                 size="sm"
             >
-                {isPublished ? "Unpublish" : "Publish"}
+                {isPublished ? t.teacher.unpublish : t.teacher.publish}
             </Button>
             <ConfirmModal onConfirm={onDelete}>
             <Button

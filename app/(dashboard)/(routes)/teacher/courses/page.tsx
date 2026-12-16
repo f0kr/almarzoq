@@ -5,10 +5,12 @@ import { DataTable } from "./_components/DataTable"
 import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { db } from "@/lib/db"
+import { getI18n } from "@/lib/i18n/server"
 
 const CoursesPage = async () => {
 
     const {userId} = await auth()
+    const { t } = await getI18n()
 
     if(!userId) return redirect("/")
 
@@ -23,7 +25,7 @@ const CoursesPage = async () => {
 
     return(
         <div className="p-6">
-            <h1 className="text-2xl md:text-[28px] font-semibold">Courses</h1>
+            <h1 className="text-2xl md:text-[28px] font-semibold">{t.nav.courses}</h1>
             <DataTable columns={columns} data={courses} />
         </div>
     )

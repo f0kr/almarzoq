@@ -17,10 +17,12 @@ import { Button } from "@/components/ui/button"
 import toast from "react-hot-toast"
 import { Pencil } from "lucide-react"
 import { useState } from "react"
+import { useI18n } from "@/components/providers/I18nProvider"
+import { i18nMessage } from "@/lib/i18n/config"
 
 const formSchema = z.object({
     name: z.string().min(1, {
-        message: "Name is required"
+        message: i18nMessage("auth.nameRequired")
     })
 })
 
@@ -34,6 +36,7 @@ interface NameFormProps {
 export default function NameForm({ initialData, masterId }: NameFormProps) {
     const [isEditing, setIsEditing] = useState(false)
     const router = useRouter()
+    const { t } = useI18n()
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -47,28 +50,28 @@ export default function NameForm({ initialData, masterId }: NameFormProps) {
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         try {
             await axios.patch(`/api/masters/${masterId}`, values)
-            toast.success("Master name updated")
+            toast.success(t.teacher.masterUpdated)
             setIsEditing(false)
             router.refresh()
         } catch {
-            toast.error("Something went wrong")
+            toast.error(t.common.somethingWentWrong)
         }
     }
 
     return (
         <div className="mt-6 border bg-muted rounded-lg p-4">
             <div className="font-medium flex items-center justify-between">
-                Master Name
+                {t.teacher.masterName}
                 <Button
                     onClick={() => setIsEditing(!isEditing)}
                     variant="ghost"
                 >
                     {isEditing ? (
-                        <>Cancel</>
+                        <>{t.common.cancel}</>
                     ) : (
                         <>
-                            <Pencil className="h-4 w-4 mr-2" />
-                            Edit
+                            <Pencil className="h-4 w-4 me-2" />
+                            {t.common.edit}
                         </>
                     )}
                 </Button>
@@ -88,7 +91,7 @@ export default function NameForm({ initialData, masterId }: NameFormProps) {
                             render={({field}) => (
                                 <FormItem>
                                     <FormControl>
-                                        <Input disabled={isSubmitting} placeholder='Master name' {...field}/>
+                                        <Input disabled={isSubmitting} placeholder={t.teacher.masterName} {...field}/>
                                     </FormControl>
                                     <FormMessage/>
                                 </FormItem>
@@ -97,7 +100,7 @@ export default function NameForm({ initialData, masterId }: NameFormProps) {
                             disabled={!isValid || isSubmitting}
                             type="submit"
                         >
-                            Save
+                            {t.common.save}
                         </Button>
                     </form>
                 </Form>

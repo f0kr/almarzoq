@@ -31,6 +31,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { langAttrs } from "@/lib/lang"
 import { REVIEW_REASONS } from "@/lib/journal/reviewReasons"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/components/providers/I18nProvider"
+import { intlLocale } from "@/lib/i18n/config"
 
 export type ReviewArticle = {
   id: string
@@ -58,10 +60,6 @@ type Teacher = { id: string; name: string }
 const KEEP_CATEGORY = "__keep__"
 const NO_TEACHER = "__none__"
 
-const dateTime = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-})
 
 /** `datetime-local` wants local wall-clock time, not an ISO string. */
 function toLocalInputValue(date: Date) {
@@ -79,6 +77,11 @@ export function ArticleReviewCard({
   teachers: Teacher[]
 }) {
   const router = useRouter()
+  const { t, locale } = useI18n()
+  const dateTime = new Intl.DateTimeFormat(intlLocale(locale), {
+    dateStyle: "medium",
+    timeStyle: "short",
+  })
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
 
@@ -113,14 +116,14 @@ export function ArticleReviewCard({
       toast.success(
         decision === "APPROVED"
           ? options.schedule
-            ? "Scheduled"
-            : "Published"
-          : "Sent back to the author"
+            ? t.journal.status.SCHEDULED
+            : t.journal.status.PUBLISHED
+          : t.teacher.sentBack
       )
       setOpen(false)
       router.refresh()
     } catch (error) {
-      toast.error(apiErrorMessage(error, "Something went wrong"))
+      toast.error(apiErrorMessage(error, t.common.somethingWentWrong))
       console.log(error)
     } finally {
       setBusy(null)
@@ -131,11 +134,11 @@ export function ArticleReviewCard({
     try {
       setBusy("archive")
       await axios.delete(`/api/journal/articles/${article.id}/review`)
-      toast.success("Taken down")
+      toast.success(t.teacher.takenDown)
       setOpen(false)
       router.refresh()
     } catch (error) {
-      toast.error(apiErrorMessage(error, "Something went wrong"))
+      toast.error(apiErrorMessage(error, t.common.somethingWentWrong))
     } finally {
       setBusy(null)
     }
@@ -169,18 +172,18 @@ export function ArticleReviewCard({
             {article.categoryName ? (
               <Badge variant="category">{article.categoryName}</Badge>
             ) : article.proposedCategory ? (
-              <Badge variant="clay">proposed: {article.proposedCategory}</Badge>
+              <Badge variant="clay">{t.journal.proposed} {article.proposedCategory}</Badge>
             ) : (
-              <Badge variant="clay">no category</Badge>
+              <Badge variant="clay">{t.teacher.noCategory}</Badge>
             )}
             {article.readingMinutes && (
               <span className="text-xs text-muted-foreground">
-                {article.readingMinutes} min read
+                {t.teacher.minRead(article.readingMinutes)}
               </span>
             )}
             {article.status === "SCHEDULED" && article.publishedAt && (
               <span className="text-xs font-semibold text-clay">
-                goes live {dateTime.format(new Date(article.publishedAt))}
+                {t.journal.goesLive(dateTime.format(new Date(article.publishedAt)))}
               </span>
             )}
           </div>
@@ -208,12 +211,12 @@ export function ArticleReviewCard({
             <span className="text-sm text-muted-foreground">{article.authorName}</span>
             {article.authorTeacherId && (
               <Badge variant="sage" className="text-[10px]">
-                claims master
+                {t.teacher.claimsMaster}
               </Badge>
             )}
             {article.submittedAt && (
               <span className="text-xs text-muted-foreground">
-                · submitted {dateTime.format(new Date(article.submittedAt))}
+                · {t.teacher.submitted(dateTime.format(new Date(article.submittedAt)))}
               </span>
             )}
           </div>
@@ -222,8 +225,8 @@ export function ArticleReviewCard({
             <Dialog open={open} onOpenChange={setOpen}>
               <DialogTrigger asChild>
                 <Button size="sm" variant="soft">
-                  <Eye className="mr-1.5 h-4 w-4" />
-                  Read and decide
+                  <Eye className="me-1.5 h-4 w-4" />
+                  {t.teacher.readDecide}
                 </Button>
               </DialogTrigger>
 
@@ -272,10 +275,10 @@ export function ArticleReviewCard({
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <label className="text-sm font-semibold">
-                      Category
+                      {t.journalForm.category}
                       {article.proposedCategory && (
-                        <span className="ml-1 font-normal text-muted-foreground">
-                          (author proposed &quot;{article.proposedCategory}&quot;)
+                        <span className="ms-1 font-normal text-muted-foreground">
+                          ({t.teacher.authorProposed(article.proposedCategory)})
                         </span>
                       )}
                     </label>
@@ -285,7 +288,7 @@ export function ArticleReviewCard({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value={KEEP_CATEGORY}>
-                          {article.categoryName ? `Keep: ${article.categoryName}` : "Leave unset"}
+                          {article.categoryName ? t.teacher.keep(article.categoryName) : t.teacher.leaveUnset}
                         </SelectItem>
                         {categories.map((category) => (
                           <SelectItem key={category.id} value={category.id}>
@@ -298,8 +301,8 @@ export function ArticleReviewCard({
 
                   <div className="space-y-1.5">
                     <label className="text-sm font-semibold">
-                      Master profile
-                      <span className="ml-1 font-normal text-muted-foreground">
+                      {t.teacher.masterProfile}
+                      <span className="ms-1 font-normal text-muted-foreground">
                         (author&apos;s claim — verify)
                       </span>
                     </label>
@@ -308,7 +311,7 @@ export function ArticleReviewCard({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={NO_TEACHER}>Not a master</SelectItem>
+                        <SelectItem value={NO_TEACHER}>{t.teacher.notAMaster}</SelectItem>
                         {teachers.map((teacher) => (
                           <SelectItem key={teacher.id} value={teacher.id}>
                             {teacher.name}
@@ -320,7 +323,7 @@ export function ArticleReviewCard({
                 </div>
 
                 <div className="rounded-xl border border-beige p-3">
-                  <p className="text-sm font-semibold">If sending it back</p>
+                  <p className="text-sm font-semibold">{t.teacher.ifSendingBack}</p>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">
                     {REVIEW_REASONS.map((reason) => (
                       <label
@@ -359,16 +362,16 @@ export function ArticleReviewCard({
                     onClick={() => decide("APPROVED")}
                   >
                     {busy === "APPROVED" ? (
-                      <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                      <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
                     ) : (
-                      <Check className="mr-1.5 h-4 w-4" />
+                      <Check className="me-1.5 h-4 w-4" />
                     )}
-                    Publish now
+                    {t.teacher.publishNow}
                   </Button>
 
                   <div className="flex items-end gap-2">
                     <div className="space-y-1">
-                      <label className="text-xs font-semibold">Or schedule for</label>
+                      <label className="text-xs font-semibold">{t.teacher.orScheduleFor}</label>
                       <input
                         type="datetime-local"
                         value={publishAt}
@@ -382,11 +385,11 @@ export function ArticleReviewCard({
                       onClick={() => decide("APPROVED", { schedule: true })}
                     >
                       {busy === "APPROVED-scheduled" ? (
-                        <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                        <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
                       ) : (
-                        <CalendarClock className="mr-1.5 h-4 w-4" />
+                        <CalendarClock className="me-1.5 h-4 w-4" />
                       )}
-                      Schedule
+                      {t.teacher.schedule}
                     </Button>
                   </div>
 
@@ -394,19 +397,19 @@ export function ArticleReviewCard({
                     variant="destructive"
                     disabled={busy !== null}
                     onClick={() => decide("CHANGES_REQUESTED")}
-                    className={cn("ml-auto")}
+                    className={cn("ms-auto")}
                   >
                     {busy === "CHANGES_REQUESTED" ? (
-                      <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                      <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
                     ) : (
-                      <Undo2 className="mr-1.5 h-4 w-4" />
+                      <Undo2 className="me-1.5 h-4 w-4" />
                     )}
-                    Request changes
+                    {t.teacher.requestChanges}
                   </Button>
 
                   {isLive && (
                     <Button variant="ghost" disabled={busy !== null} onClick={takeDown}>
-                      Take down
+                      {t.teacher.takeDown}
                     </Button>
                   )}
                 </div>

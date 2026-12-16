@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 import { z } from "zod";
+import { getI18n } from "@/lib/i18n/server";
 import { db } from "@/lib/db";
 import {
   verifyPassword,
@@ -7,13 +9,20 @@ import {
   sessionCookieOptions,
   SESSION_COOKIE,
 } from "@/lib/auth";
+import { addCorsHeaders, handleCorsPreFlight } from "@/lib/cors";
 
 const signInSchema = z.object({
   email: z.string().trim().toLowerCase().email("Invalid email"),
   password: z.string().min(1, "Password is required"),
 });
 
-export async function POST(req: Request) {
+export async function OPTIONS(req: NextRequest) {
+  return handleCorsPreFlight(req.headers.get("origin") || undefined);
+}
+
+export async function POST(req: NextRequest) {
+  const { t } = await getI18n();
+  const respond = async (): Promise<NextResponse> => {
   try {
     const body = await req.json();
     const parsed = signInSchema.safeParse(body);
@@ -29,7 +38,7 @@ export async function POST(req: Request) {
     const user = await db.user.findUnique({ where: { email } });
     if (!user) {
       return NextResponse.json(
-        { error: "Incorrect email or password" },
+        { error: t.auth.apiIncorrect },
         { status: 401 }
       );
     }
@@ -37,7 +46,7 @@ export async function POST(req: Request) {
     if (!user.passwordHash) {
       // Google-only account: no password to check against.
       return NextResponse.json(
-        { error: "This account uses Google sign-in. Please continue with Google." },
+        { error: t.auth.apiGoogleOnly },
         { status: 401 }
       );
     }
@@ -45,7 +54,7 @@ export async function POST(req: Request) {
     const valid = await verifyPassword(password, user.passwordHash);
     if (!valid) {
       return NextResponse.json(
-        { error: "Incorrect email or password" },
+        { error: t.auth.apiIncorrect },
         { status: 401 }
       );
     }
@@ -53,7 +62,7 @@ export async function POST(req: Request) {
     if (!user.emailVerified) {
       return NextResponse.json(
         {
-          error: "Please verify your email before signing in.",
+          error: t.auth.apiVerifyFirst,
           code: "EMAIL_NOT_VERIFIED",
         },
         { status: 403 }
@@ -72,4 +81,7 @@ export async function POST(req: Request) {
     console.error("[AUTH_SIGN_IN]", error);
     return new NextResponse("Internal Server Error", { status: 500 });
   }
+  };
+
+  return addCorsHeaders(await respond(), req);
 }

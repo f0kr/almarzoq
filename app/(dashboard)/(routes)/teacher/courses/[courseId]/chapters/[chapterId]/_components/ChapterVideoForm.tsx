@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation'
 import { Chapter, Course, MuxData } from '@prisma/client'
 import MuxPlayer from "@mux/mux-player-react"
 import FileUpload from '@/components/FileUpload'
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface ChapterVideoFormProps {
     initialData: Chapter & {muxData?: MuxData | null}
@@ -37,17 +38,18 @@ export default function ChapterVideoForm({
     }
 
     const router = useRouter()
+    const { t } = useI18n()
 
 
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         try{
             await axios.patch(`/api/courses/${courseId}/lectures/${lectureId}/chapters/${chapterId}`, values)
-            toast.success('Chapter updated.')
+            toast.success(t.teacher.chapterUpdated)
             toggleEditing()
             router.refresh()
             
         }catch (error) {
-            toast.error('Something went wrong.')
+            toast.error(t.common.somethingWentWrong)
             console.log(error)
         }
     }
@@ -55,23 +57,23 @@ export default function ChapterVideoForm({
     return(
         <div className='mt-6 border border-beige bg-card rounded-2xl p-4'>
             <div className='font-medium flex items-center justify-between'>
-              Chapter video
+              {t.teacher.chapterVideo}
               <Button
               onClick={toggleEditing}
               variant="ghost">
                 {isEditing && (
-                    <>Cancel</>
+                    <>{t.common.cancel}</>
                 )}
                 {!isEditing && !initialData.videoUrl &&(
                     <>
-                    <PlusCircle className='h-4 w-4 mr-2'/>
-                    Add a video
+                    <PlusCircle className='h-4 w-4 me-2'/>
+                    {t.teacher.addVideo}
                     </>
                 )}
                 {!isEditing && initialData.videoUrl && (
                     <>
-                    <Pencil className='h-4 w-4 mr-2'/>
-                    Edit video
+                    <Pencil className='h-4 w-4 me-2'/>
+                    {t.teacher.editVideo}
                     </>
                 )}
               </Button>
@@ -100,13 +102,13 @@ export default function ChapterVideoForm({
                     }}
                     />
                     <div className='text-xs text-muted-foreground mt-4'>
-                        Upload this chapter&apos;s video
+                        {t.teacher.uploadVideo}
                     </div>
                 </div>
             )}
             {initialData.videoUrl && !isEditing && (
                 <div className='text-xs text-muted-foreground mt-2'>
-                    Videos can take a few minutes to process. Refresh the page if the video does not appear.
+                    {t.teacher.videoProcessing}
                 </div>
             )}
         </div>

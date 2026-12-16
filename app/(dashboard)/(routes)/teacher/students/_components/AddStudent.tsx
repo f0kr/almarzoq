@@ -19,6 +19,8 @@ import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
+import { useI18n } from "@/components/providers/I18nProvider"
+import { i18nMessage } from "@/lib/i18n/config"
 
 interface CategoryFormProps {
   initialData: {
@@ -27,7 +29,7 @@ interface CategoryFormProps {
 }
 
 const formSchema = z.object({
-  categoryName: z.string().min(2, "Name must be at least 2 characters"),
+  categoryName: z.string().min(2, i18nMessage("profile.nameMin")),
 })
 
 
@@ -39,6 +41,7 @@ export default function CategoryForm({
   const toggleEditing = () => setIsEditing((prev) => !prev)
 
   const router = useRouter()
+  const { t } = useI18n()
 
   const form = useForm<z.infer<typeof formSchema>>({
   resolver: zodResolver(formSchema),
@@ -53,12 +56,12 @@ export default function CategoryForm({
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
       await axios.post(`/api/student/`, values)
-      toast.success('Student added')
+      toast.success(t.teacher.studentAdded)
       toggleEditing()
       router.refresh()
 
     } catch (error) {
-      toast.error('Something went wrong.')
+      toast.error(t.common.somethingWentWrong)
       console.log(error)
     }
   }
@@ -66,15 +69,15 @@ export default function CategoryForm({
   return (
     <div className='mt-6 border border-beige bg-card rounded-2xl p-4 md:w-[50%] w-[70%]'>
       <div className='font-medium flex items-center justify-between'>
-        Category Name
+        {t.teacher.categoryName}
         <Button
           onClick={toggleEditing}
           variant="ghost"
         >
-          {isEditing ? "Cancel" : (
+          {isEditing ? t.common.cancel : (
             <>
-              <Pencil className='h-4 w-4 mr-2' />
-              Edit category
+              <Pencil className='h-4 w-4 me-2' />
+              {t.teacher.editCategoryBtn}
             </>
           )}
         </Button>
@@ -84,7 +87,7 @@ export default function CategoryForm({
                 <p className={cn(
                     "text-sm mt-2",
                     !initialData.categoryName && "text-muted-foreground italic"
-                )}>{initialData.categoryName ? initialData.categoryName : "No category name"}</p>
+                )}>{initialData.categoryName ? initialData.categoryName : t.teacher.noCategoryName}</p>
       )}
 
       {isEditing && (
@@ -95,11 +98,11 @@ export default function CategoryForm({
               name="categoryName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category Name</FormLabel>
+                  <FormLabel>{t.teacher.categoryName}</FormLabel>
                   <FormControl>
                     <Input
                       disabled={isSubmitting}
-                      placeholder='Enter category name...'
+                      placeholder={t.teacher.enterCategoryName}
                       {...field}
                     />
                   </FormControl>
@@ -109,7 +112,7 @@ export default function CategoryForm({
             />
             <div className='flex items-center gap-x-2'>
               <Button disabled={!isValid || isSubmitting} type='submit'>
-                Save
+                {t.common.save}
               </Button>
             </div>
           </form>

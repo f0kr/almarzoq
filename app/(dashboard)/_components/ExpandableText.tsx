@@ -1,4 +1,7 @@
+"use client"
+
 import React from "react"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 export default function ExpandableText({
   text,
@@ -8,6 +11,7 @@ export default function ExpandableText({
   previewLength?: number
 }) {
   const [expanded, setExpanded] = React.useState(false)
+  const { t } = useI18n()
 
   const isLong = text.length > previewLength!
   const displayText = expanded || !isLong
@@ -25,7 +29,7 @@ export default function ExpandableText({
           onClick={() => setExpanded(!expanded)}
           className="text-sm font-semibold text-primary hover:underline"
         >
-          {expanded ? "Read less" : "Read more"}
+          {expanded ? t.common.readLess : t.common.readMore}
         </button>
       )}
     </div>

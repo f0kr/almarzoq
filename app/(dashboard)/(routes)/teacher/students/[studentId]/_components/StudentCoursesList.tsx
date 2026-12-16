@@ -1,4 +1,5 @@
 import { StudentCourseCard } from "./StudentCourseCard"
+import { T } from "@/components/i18n/T"
 
 
 
@@ -37,7 +38,7 @@ export function StudentCoursesList({
         </div>
         {items.length === 0 && (
             <div className="text-center text-sm text-muted-foreground mt-10">
-                No courses found
+                <T get={(t) => t.home.noCoursesTitle} />
             </div>
         )}
        </div>

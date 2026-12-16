@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Chapter, Course, Lecture } from '@prisma/client'
 import { ChaptersListForLectures } from './ChaptersListForLectures'
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface ChaptersFormProps {
     initialData: Course & { chapters: Chapter[]},
@@ -40,6 +41,7 @@ export default function ChaptersFormForLectures({
     }
 
     const router = useRouter()
+    const { t } = useI18n()
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -53,12 +55,12 @@ export default function ChaptersFormForLectures({
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         try{
             await axios.post(`/api/courses/${courseId}/lectures/${lectureId}/chapters`, values)
-            toast.success('chapter created successfully.')
+            toast.success(t.teacher.chapterCreated)
             toggleCreating()
             router.refresh()
             
         }catch (error) {
-            toast.error('Something went wrong.')
+            toast.error(t.common.somethingWentWrong)
             console.log(error)
         }
     }
@@ -69,10 +71,10 @@ export default function ChaptersFormForLectures({
             await axios.put(`/api/courses/${courseId}/lectures/${lectureId}/chapters/reorder`, {
                 list: updateData
             })
-            toast.success('Chapters reordered successfully.')
+            toast.success(t.teacher.reordered)
             router.refresh()
         }catch (error) {
-            toast.error('Something went wrong while reordering chapters.')
+            toast.error(t.teacher.reorderFailed)
             console.log(error)
         }finally {
             setIsUpdating(false)
@@ -86,7 +88,7 @@ export default function ChaptersFormForLectures({
     return(
         <div className='relative mt-6 border border-beige bg-card rounded-2xl p-4'>
             {isUpdating && (
-                <div className='absolute h-full w-full bg-foreground/10 top-0 right-0 rounded-m flex items-center justify-center'>
+                <div className='absolute h-full w-full bg-foreground/10 top-0 end-0 rounded-m flex items-center justify-center'>
                     <Loader2 className='animate-spin h-6 w-6 text-primary'/>
                 </div>
             )}
@@ -94,12 +96,12 @@ export default function ChaptersFormForLectures({
               onClick={toggleCreating}
               variant="ghost">
                 {isCreating && (
-                    <>Cancel</>
+                    <>{t.common.cancel}</>
                 )}
                 {!isCreating && (
                     <>
-                    <PlusCircle className='h-4 w-4 mr-2'/>
-                    Add a chapter
+                    <PlusCircle className='h-4 w-4 me-2'/>
+                    {t.teacher.addChapter}
                     </>
                 )}
               </Button> 
@@ -114,14 +116,14 @@ export default function ChaptersFormForLectures({
                                 <FormControl>
                                    <Input
                                    disabled={isSubmitting}
-                                   placeholder='e.g. Introduction to the Course'
+                                   placeholder={t.teacher.chapterPlaceholder}
                                       {...field}
                                    />
                                 </FormControl>
                                 <FormMessage/>
                             </FormItem>
                         )}/>
-                           <Button disabled={!isValid || isSubmitting} type='submit'>Create</Button>
+                           <Button disabled={!isValid || isSubmitting} type='submit'>{t.common.create}</Button>
                     </form>
                 </Form>
             )}
@@ -139,7 +141,7 @@ export default function ChaptersFormForLectures({
 
             {!isCreating && (
                 <p className='text-xs text-muted-foreground mt-4'>
-                    Drag and drop to reorder the chapters
+                    {t.teacher.dragChapters}
                 </p>
             )}
 

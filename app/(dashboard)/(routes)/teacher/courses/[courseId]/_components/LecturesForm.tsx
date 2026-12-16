@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Chapter, Course, Lecture } from '@prisma/client'
 import { LecturesList } from './LecturesList'
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface LecturesFormProps {
     initialData: Course & {lectures: Lecture[]},
@@ -40,6 +41,7 @@ export default function LecturesForm({
     }
 
     const router = useRouter()
+    const { t } = useI18n()
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -55,12 +57,12 @@ export default function LecturesForm({
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         try{
             await axios.post(`/api/courses/${courseId}/lectures`, values)
-            toast.success('Lecture created successfully.')
+            toast.success(t.teacher.lectureCreated)
             toggleCreating()
             router.refresh()
             
         }catch (error) {
-            toast.error('Something went wrong.')
+            toast.error(t.common.somethingWentWrong)
             console.log(error)
         }
     }
@@ -71,10 +73,10 @@ export default function LecturesForm({
             await axios.put(`/api/courses/${courseId}/lectures/reorder`, {
                 list: updateData
             })
-            toast.success('Lecture reordered successfully.')
+            toast.success(t.teacher.reordered)
             router.refresh()
         }catch (error) {
-            toast.error('Something went wrong while reordering Lectures.')
+            toast.error(t.teacher.reorderFailed)
             console.log(error)
         }finally {
             setIsUpdating(false)
@@ -84,22 +86,22 @@ export default function LecturesForm({
     return(
         <div className='relative mt-6 border border-beige bg-card rounded-2xl p-4'>
             {isUpdating && (
-                <div className='absolute h-full w-full bg-foreground/10 top-0 right-0 rounded-m flex items-center justify-center'>
+                <div className='absolute h-full w-full bg-foreground/10 top-0 end-0 rounded-m flex items-center justify-center'>
                     <Loader2 className='animate-spin h-6 w-6 text-primary'/>
                 </div>
             )}
             <div className='font-medium flex items-center justify-between'>
-              Course lectures
+              {t.teacher.courseLectures}
               <Button
               onClick={toggleCreating}
               variant="ghost">
                 {isCreating && (
-                    <>Cancel</>
+                    <>{t.common.cancel}</>
                 )}
                 {!isCreating && (
                     <>
-                    <PlusCircle className='h-4 w-4 mr-2'/>
-                    Add a lecture
+                    <PlusCircle className='h-4 w-4 me-2'/>
+                    {t.teacher.addLecture}
                     </>
                 )}
               </Button>
@@ -115,14 +117,14 @@ export default function LecturesForm({
                                 <FormControl>
                                    <Input
                                    disabled={isSubmitting}
-                                   placeholder='e.g. Lecture 1'
+                                   placeholder={t.teacher.lecturePlaceholder}
                                       {...field}
                                    />
                                 </FormControl>
                                 <FormMessage/>
                             </FormItem>
                         )}/>
-                           <Button disabled={!isValid || isSubmitting} type='submit'>Create</Button>
+                           <Button disabled={!isValid || isSubmitting} type='submit'>{t.common.create}</Button>
                     </form>
                 </Form>
             )}
@@ -141,7 +143,7 @@ export default function LecturesForm({
 
             {!isCreating && (
                 <p className='text-xs text-muted-foreground mt-4'>
-                    Drag and drop to reorder the lectures
+                    {t.teacher.dragLectures}
                 </p>
             )}
 

@@ -12,6 +12,7 @@ import { ColumnDef } from "@tanstack/react-table"
 import { ArrowUpDown, MoreHorizontal } from "lucide-react"
 import { JournalCategoryDelete } from "./JournalCategoryDelete"
 import JournalCategoryEdit from "./JournalCategoryEdit"
+import { T } from "@/components/i18n/T"
 
 export type JournalCategoryRow = JournalCategory & { articleCount: number }
 
@@ -23,14 +24,14 @@ export const columns: ColumnDef<JournalCategoryRow>[] = [
         variant="ghost"
         onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
       >
-        Name
-        <ArrowUpDown className="ml-2 h-4 w-4" />
+        <T get={(t) => t.teacher.col.name} />
+        <ArrowUpDown className="ms-2 h-4 w-4" />
       </Button>
     ),
   },
   {
     accessorKey: "nameAr",
-    header: "Arabic",
+    header: () => <T get={(t) => t.teacher.colArabic} />,
     cell: ({ row }) => {
       const { nameAr } = row.original
       return nameAr ? (
@@ -38,23 +39,23 @@ export const columns: ColumnDef<JournalCategoryRow>[] = [
           {nameAr}
         </span>
       ) : (
-        <span className="text-muted-foreground italic">not set</span>
+        <span className="text-muted-foreground italic"><T get={(t) => t.teacher.notSet} /></span>
       )
     },
   },
   {
     accessorKey: "articleCount",
-    header: "Articles",
+    header: () => <T get={(t) => t.teacher.colArticles} />,
     cell: ({ row }) => row.original.articleCount,
   },
   {
     accessorKey: "isActive",
-    header: "Status",
+    header: () => <T get={(t) => t.teacher.colStatus} />,
     cell: ({ row }) =>
       row.original.isActive ? (
-        <Badge variant="sage">Offered</Badge>
+        <Badge variant="sage"><T get={(t) => t.teacher.offered} /></Badge>
       ) : (
-        <Badge variant="category">Hidden</Badge>
+        <Badge variant="category"><T get={(t) => t.teacher.hidden} /></Badge>
       ),
   },
   {
@@ -66,7 +67,7 @@ export const columns: ColumnDef<JournalCategoryRow>[] = [
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="h-4 w-4">
-              <span className="sr-only">Open menu</span>
+              <span className="sr-only"><T get={(t) => t.nav.openMenu} /></span>
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>

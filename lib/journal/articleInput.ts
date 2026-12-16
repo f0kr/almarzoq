@@ -10,6 +10,7 @@ import {
   readingMinutes,
   sanitizeArticleHtml,
 } from "@/lib/journal/sanitize"
+import { plainUrl, trimmedOrNull } from "@/lib/journal/profileInput"
 
 export const MIN_TITLE_LENGTH = 6
 /** Roughly a paragraph. Below this it isn't an article, and the queue fills with noise. */
@@ -28,53 +29,6 @@ export type ParsedArticle = {
   excerpt: string
   readingMinutes: number
   resources: ResourceInput[]
-  author: {
-    displayName: string
-    avatarUrl: string | null
-    bio: string | null
-    instagram: string | null
-    facebook: string | null
-    website: string | null
-    teacherId: string | null
-  }
-}
-
-const HTTP_URL = /^https?:\/\//i
-
-/** Accepts a full URL or a bare handle; returns a URL or null. */
-function socialUrl(input: unknown, host: string): string | null {
-  if (typeof input !== "string") return null
-  const value = input.trim()
-  if (!value) return null
-
-  if (HTTP_URL.test(value)) {
-    try {
-      const url = new URL(value)
-      return url.hostname.endsWith(host) ? url.toString() : null
-    } catch {
-      return null
-    }
-  }
-
-  const handle = value.replace(/^@/, "").replace(/[^A-Za-z0-9._-]/g, "")
-  return handle ? `https://${host}/${handle}` : null
-}
-
-function plainUrl(input: unknown): string | null {
-  if (typeof input !== "string") return null
-  const value = input.trim()
-  if (!value || !HTTP_URL.test(value)) return null
-  try {
-    return new URL(value).toString()
-  } catch {
-    return null
-  }
-}
-
-function trimmedOrNull(input: unknown, max: number): string | null {
-  if (typeof input !== "string") return null
-  const value = input.trim()
-  return value ? value.slice(0, max) : null
 }
 
 export function parseArticleInput(
@@ -97,11 +51,6 @@ export function parseArticleInput(
   const proposedCategory = trimmedOrNull(body.proposedCategory, 60)
   if (!categoryId && !proposedCategory) {
     return { error: "Choose a category for the article" }
-  }
-
-  const displayName = typeof body.displayName === "string" ? body.displayName.trim() : ""
-  if (displayName.length < 2) {
-    return { error: "Enter the name to show on the article" }
   }
 
   const rawResources = Array.isArray(body.resources) ? body.resources : []
@@ -128,15 +77,6 @@ export function parseArticleInput(
       excerpt: buildExcerpt(contentText),
       readingMinutes: readingMinutes(contentText),
       resources,
-      author: {
-        displayName: displayName.slice(0, 80),
-        avatarUrl: plainUrl(body.avatarUrl),
-        bio: trimmedOrNull(body.bio, 600),
-        instagram: socialUrl(body.instagram, "instagram.com"),
-        facebook: socialUrl(body.facebook, "facebook.com"),
-        website: plainUrl(body.website),
-        teacherId: trimmedOrNull(body.teacherId, 64),
-      },
     },
   }
 }

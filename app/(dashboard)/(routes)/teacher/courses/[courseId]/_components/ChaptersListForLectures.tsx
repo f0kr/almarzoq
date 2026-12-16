@@ -3,6 +3,7 @@
 import { Chapter } from "@prisma/client"
 import { useEffect, useState } from "react"
 import {DragDropContext, Droppable, Draggable, DropResult} from "@hello-pangea/dnd"
+import { T } from "@/components/i18n/T"
 import { cn } from "@/lib/utils"
 import { Grip, Pencil } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -76,18 +77,18 @@ export const ChaptersListForLectures = ({
                                     ref={provided.innerRef}
                                     {...provided.draggableProps}
                                     >
-                                        <div className={cn("px-2 py-3 border-r border-r-beige text-grey/60 hover:bg-beige rounded-l-lg transition",
-                                            chapter.isPublished && "border-r-sage/30 hover:bg-sage-pale"
+                                        <div className={cn("px-2 py-3 border-e border-e-beige text-grey/60 hover:bg-beige rounded-s-lg transition",
+                                            chapter.isPublished && "border-e-sage/30 hover:bg-sage-pale"
                                         )}
                                             {...provided.dragHandleProps}
                                         >
                                             <Grip className="h-5 w-5" />
                                         </div>
                                            {chapter.title}
-                                           <div className="ml-auto pr-2 flex items-center gap-x-2">
+                                           <div className="ms-auto pe-2 flex items-center gap-x-2">
                                             {chapter.isFree && (
                                                 <Badge variant="sage">
-                                                    Free
+                                                    <T get={(t) => t.common.free} />
                                                 </Badge>
                                             )}
 
@@ -95,7 +96,7 @@ export const ChaptersListForLectures = ({
                                             variant={chapter.isPublished ? "sage" : "level"}
                                             >
                                             
-                                               {chapter.isPublished ? "Published" : "Draft"}
+                                               {chapter.isPublished ? <T get={(t) => t.teacher.published} /> : <T get={(t) => t.teacher.draft} />}
 
                                             </Badge>
                                             <Pencil

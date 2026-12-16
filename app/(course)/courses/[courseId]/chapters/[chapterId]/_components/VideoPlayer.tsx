@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import toast from "react-hot-toast"
 import { useChapterLoading } from "./ChapterLoadingProvider"
+import { useI18n } from "@/components/providers/I18nProvider"
 
 interface VideoPlayerProps{
     playbackId: string
@@ -38,6 +39,7 @@ export const VideoPlayer = ({
     const [isReady, setIsReady] = useState(false)
     const router = useRouter()
     const confetti = useConfettiStore()
+    const { t } = useI18n()
     const { markReady } = useChapterLoading()
 
     // Locked chapters (or ones without a video) never fire onCanPlay, so
@@ -71,17 +73,19 @@ export const VideoPlayer = ({
                 confetti.onOpen()
             }
 
-            toast.success("Progress updated")
+            toast.success(t.player.progressUpdated)
             router.refresh()
 
             goToNextChapter()
         }catch {
-            toast.error("Something went wrong")
+            toast.error(t.common.somethingWentWrong)
         }
     }
    
     return(
-        <div className="relative aspect-video">
+        // Player controls (scrubber, play/volume order) stay LTR in every locale,
+        // as in every video player.
+        <div className="relative aspect-video" dir="ltr">
             {!isReady && !isLocked && (
                 <div className="absolute inset-0 flex items-center justify-center bg-foreground">
                     <Loader2 className="h-8 w-8 animate-spin text-secondary"/>
@@ -91,7 +95,7 @@ export const VideoPlayer = ({
                 <div className="absolute inset-0 flex items-center justify-center bg-foreground flex-col gap-y-2 text-secondary">
                     <Lock className="h-8 w-8"/>
                     <p className="text-sm">
-                        This chapter is locked
+                        {t.player.locked}
                     </p>
                 </div>
             )}      
