@@ -47,6 +47,9 @@ const publicRoutes = [
   // silently receives 401 on every run.
   "/api/cron(.*)",
   "/api/mobile/home",
+  "/api/mobile/categories(.*)",
+  "/api/mobile/masters(.*)",
+  "/api/mobile/courses(.*)",
 ];
 
 const publicMatchers = publicRoutes.map(
