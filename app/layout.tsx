@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Playfair_Display, Geist_Mono, Alexandria } from "next/font/google";
+import { Inter, Playfair_Display, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import ToasterProvider from "@/components/providers/ToasterProvider";
@@ -27,10 +28,27 @@ const geistMono = Geist_Mono({
 // the font stacks (globals.css), so Latin glyphs still come from Inter and
 // Playfair while every Arabic glyph — body text and headings alike, course
 // titles in English mode, everything in Arabic mode — is set in Alexandria.
-const alexandria = Alexandria({
+//
+// Alexandria is drawn large for its em size: next to Inter at the same
+// font-size it reads a step bigger. It's self-hosted (Google's Arabic subset,
+// variable 100–900) rather than loaded via next/font/google only so the face
+// can carry `size-adjust`, which scales just the Arabic glyphs — Latin text
+// set in Inter/Playfair, and every font-size in the app, stay as they are.
+// The unicode-range matches Google's Arabic subset, as before.
+const alexandria = localFont({
+  src: "../assets/fonts/Alexandria-Arabic-Variable.woff2",
   variable: "--font-arabic",
-  subsets: ["arabic"],
+  weight: "100 900",
+  style: "normal",
   display: "swap",
+  declarations: [
+    { prop: "size-adjust", value: "88%" },
+    {
+      prop: "unicode-range",
+      value:
+        "U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC",
+    },
+  ],
 });
 
 
@@ -139,10 +157,16 @@ export default async function RootLayout({
 
   return (
     <SessionProvider>
-    <html lang={locale} dir={dir}>
-      <body
-        className={`${inter.variable} ${playfair.variable} ${geistMono.variable} ${alexandria.variable} antialiased`}
-      >
+    {/* The font variables go on <html>, not <body>: Tailwind sets the page's
+        default font-family on <html> from --font-sans, and that only resolves
+        where --font-inter / --font-arabic are defined. On <body> they were out
+        of reach, so all body text fell back to the system font. */}
+    <html
+      lang={locale}
+      dir={dir}
+      className={`${inter.variable} ${playfair.variable} ${geistMono.variable} ${alexandria.variable}`}
+    >
+      <body className="antialiased">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
