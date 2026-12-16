@@ -21,6 +21,13 @@ export async function GET(req: NextRequest) {
         name: user.name,
         role: user.role,
         imageUrl: user.imageUrl,
+        // Profile fields, so the mobile app's edit form opens pre-filled.
+        phone: user.phone,
+        bio: user.bio,
+        dateOfBirth: user.dateOfBirth,
+        gender: user.gender,
+        // Never the hash itself: just whether one is set (false = Google-only).
+        hasPassword: Boolean(user.passwordHash),
       },
     });
   } catch (error) {

@@ -40,6 +40,11 @@ export async function GET(
           where: { userId: userId || "" },
           select: { id: true },
         },
+        groupUrls: {
+          where: { studentIds: { has: userId || "" } },
+          select: { id: true, name: true, url: true },
+          take: 1,
+        },
         chapters: {
           where: { isPublished: true },
           orderBy: { position: "asc" },
@@ -49,6 +54,10 @@ export async function GET(
             isFree: true,
             videoUrl: true,
             muxData: { select: { playbackId: true, duration: true } },
+            attachments: {
+              orderBy: { createdAt: "asc" },
+              select: { id: true, name: true, url: true, isFree: true },
+            },
             userProgress: {
               where: { userId: userId || "" },
               select: { isCompleted: true },
@@ -94,6 +103,23 @@ export async function GET(
       position: i,
     }));
 
+    // Same rule as the web's getChapter: enrolled students see every
+    // attachment; on a free preview chapter they're shown only when all of
+    // them are marked free.
+    const allAttachmentsFree = current.attachments.every((a) => a.isFree);
+    const attachments =
+      hasAccess || (current.isFree && allAttachmentsFree)
+        ? current.attachments.map((a) => ({ id: a.id, name: a.name, url: a.url }))
+        : [];
+
+    // The class group (Telegram/WhatsApp) the teacher added this student to.
+    // The web shows it only to purchasers, so free courses don't get one.
+    const purchased = course.purchases.length > 0;
+    const groupRow = purchased && userId ? course.groupUrls[0] : undefined;
+    const group = groupRow
+      ? { id: groupRow.id, name: groupRow.name, url: groupRow.url }
+      : null;
+
     const next = course.chapters
       .slice(index + 1)
       .find((c) => c.isFree || hasAccess);
@@ -113,6 +139,8 @@ export async function GET(
         chapterCount: course.chapters.length,
         nextChapterId: next?.id ?? null,
         chapters,
+        attachments,
+        group,
       }),
       req
     );

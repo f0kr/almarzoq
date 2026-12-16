@@ -4,10 +4,10 @@ import { getCourseDuration } from "@/actions/getCourseDuration";
 import { NextRequest, NextResponse } from "next/server";
 import { addCorsHeaders, handleCorsPreFlight } from "@/lib/cors";
 
-// Where paid-course enrollment sends the student until a payment gateway lands.
-// Mirrors the web landing page's ENROLL_CONTACT. Overridable via env.
+// Where paid-course enrollment sends the student: the academy's Instagram DM,
+// the same link as the web course page's ENROLL_CONTACT. Overridable via env.
 const ENROLL_CONTACT =
-  process.env.ENROLL_CONTACT_URL || "https://t.me/AlmrzoqAcademy";
+  process.env.ENROLL_CONTACT_URL || "https://ig.me/m/almrzoq.academy";
 
 export async function OPTIONS(request: NextRequest) {
   return handleCorsPreFlight(request.headers.get("origin") || undefined);
@@ -28,7 +28,21 @@ export async function GET(
         chapters: {
           where: { isPublished: true },
           orderBy: { position: "asc" },
-          select: { id: true, title: true, isFree: true },
+          select: {
+            id: true,
+            title: true,
+            isFree: true,
+            lectureId: true,
+            userProgress: {
+              where: { userId: userId || "" },
+              select: { isCompleted: true },
+            },
+          },
+        },
+        // Sections, as the web course page groups its chapters.
+        lectures: {
+          orderBy: { position: "asc" },
+          select: { id: true, title: true },
         },
         teachers: {
           select: { id: true, name: true, profileUrl: true },
@@ -73,7 +87,14 @@ export async function GET(
         title: chapter.title,
         isFree: chapter.isFree,
         isLocked: !chapter.isFree && !hasAccess,
+        isCompleted: chapter.userProgress[0]?.isCompleted ?? false,
+        lectureId: chapter.lectureId ?? null,
       })),
+      // Only sections that hold at least one published chapter. Chapters with
+      // no section (lectureId null) are listed by the client on their own.
+      lectures: course.lectures
+        .filter((lecture) => course.chapters.some((c) => c.lectureId === lecture.id))
+        .map((lecture) => ({ id: lecture.id, title: lecture.title })),
       chapterCount: course.chapters.length,
     });
 
