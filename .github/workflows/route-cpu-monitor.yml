@@ -1,0 +1,75 @@
+# Samples per-route Active CPU of the production deployment from Vercel metrics.
+# The project is on Vercel Hobby, where metrics only reach back 30 minutes, so
+# this runs every 15 minutes and stores each 27-minute window of per-minute
+# rows as an artifact. Windows overlap on purpose: GitHub delays scheduled runs
+# under load, and the overlap absorbs that; duplicates are dropped when the
+# artifacts are summarized. It stops sampling by itself after STOP_AFTER.
+name: Route CPU monitor
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: route-cpu-monitor
+  cancel-in-progress: false
+
+env:
+  STOP_AFTER: "2026-12-23T16:00:00Z"
+  VERCEL_ORG_ID: team_nIOUlgL87jxtuzbBiGDMfHxH
+  VERCEL_PROJECT_ID: prj_y9qfC8tWT0A4l7w5Tw4Uzfq88JIr
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check sampling period
+        id: period
+        run: |
+          if [ "$(date -u +%s)" -lt "$(date -u -d "$STOP_AFTER" +%s)" ]; then
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Sampling period ended at $STOP_AFTER; nothing to do."
+          fi
+
+      - name: Query per-route CPU for the last 27 minutes
+        if: steps.period.outputs.active == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          start=$(date -u -d '-27 min' +%Y-%m-%dT%H:%M:00Z)
+          end=$(date -u -d '-1 min' +%Y-%m-%dT%H:%M:00Z)
+          cat > query.json <<EOF
+          {
+            "metrics": {
+              "cpu": { "metric": "vercel.function_invocation.function_cpu_time_ms", "aggregation": "sum" },
+              "n":   { "metric": "vercel.function_invocation.count", "aggregation": "count" },
+              "p95": { "metric": "vercel.function_invocation.function_cpu_time_ms", "aggregation": "p95" }
+            },
+            "outputs": ["cpu", "n", "p95"],
+            "groupBy": ["route"],
+            "filter": "environment:production",
+            "bucketSeconds": 60,
+            "timeRange": { "start": "$start", "end": "$end" },
+            "scope": { "ownerId": "$VERCEL_ORG_ID", "projectIds": ["$VERCEL_PROJECT_ID"] }
+          }
+          EOF
+          mkdir -p out
+          npx --yes vercel@latest metrics --data - --json --token "$VERCEL_TOKEN" < query.json > response.json
+          # Keep only the per-minute rows; fail loudly if the API returned an error.
+          jq -e --arg s "$start" --arg e "$end" \
+            '{start: $s, end: $e, rows: [.data[] | select((.n // 0) > 0)]}' response.json \
+            > "out/route-cpu-$(date -u +%Y%m%dT%H%M).json" \
+            || { jq '.error // .' response.json; exit 1; }
+
+      - name: Upload sample
+        if: steps.period.outputs.active == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: route-cpu-${{ github.run_id }}
+          path: out/
+          retention-days: 14
