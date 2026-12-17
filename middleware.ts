@@ -21,6 +21,8 @@ const publicRoutes = [
   "/",
   "/dashboard",
   "/about-us",
+  "/privacy",
+  "/delete-account",
   "/masters(.*)",
   // The journal is public reading. /journal/submit and /journal/mine do their
   // own auth() check and redirect with a redirect_url, which is a better
