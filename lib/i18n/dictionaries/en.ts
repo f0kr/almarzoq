@@ -68,6 +68,7 @@ export const en = {
     accountMenu: "Account menu",
     editProfile: "Edit profile",
     openMenu: "Open menu",
+    privacy: "Privacy Policy",
   },
 
   home: {
@@ -515,6 +516,45 @@ export const en = {
     preparing: "Preparing your story card…",
     readyToShare: "Ready — tap to share",
     linkCopied: "Link copied",
+  },
+
+  account: {
+    deleteTitle: "Delete account",
+    deleteLede: "Permanently delete your Almrzoq Academy account and your personal data.",
+    whatDeleted: "What gets deleted",
+    deletedItems: [
+      "Your profile: name, email, photo, phone, date of birth, gender and bio",
+      "Your sign-in details (password and Google sign-in link)",
+      "Your course progress and enrollments, including access to paid courses",
+      "Your membership in class groups",
+    ],
+    whatKept: "What we keep",
+    keptBody:
+      "Records of payments you made (amount, course and date) are kept for the academy's accounts. They are no longer linked to your name or email.",
+    irreversible: "This can't be undone. Paid courses will not be refunded or restored.",
+    passwordLabel: "Your password",
+    passwordHint: "Enter your password to confirm.",
+    googleHint: "You sign in with Google, so no password is needed.",
+    confirmCheckbox: "I understand that my account and progress will be permanently deleted.",
+    deleteButton: "Delete my account",
+    deleting: "Deleting…",
+    deleted: "Your account has been deleted.",
+    confirmRequired: "Please confirm that you want to delete your account.",
+    passwordIncorrect: "The password is incorrect.",
+    staffBlocked:
+      "Teacher and journal author accounts can't be deleted here because they own courses or articles. Contact us at almrzoq.academy@gmail.com and we'll handle it.",
+    signInToDelete: "Sign in to delete your account",
+    signInToDeleteBody:
+      "For your security, you need to be signed in to delete your account. You can also delete it from the Profile screen in the mobile app, or email almrzoq.academy@gmail.com from your account's email address.",
+    dangerZone: "Delete account",
+    dangerZoneBody: "Permanently remove your account and personal data.",
+    metaDescription: "How to delete your Almrzoq Academy account and what data is removed.",
+  },
+
+  privacy: {
+    title: "Privacy Policy",
+    metaDescription: "How Almrzoq Academy collects, uses and protects your personal data on the website and the mobile app.",
+    lastUpdated: "Last updated",
   },
 
   teacher: {
