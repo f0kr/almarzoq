@@ -1,9 +1,13 @@
 # Samples per-route Active CPU of the production deployment from Vercel metrics.
 # The project is on Vercel Hobby, where metrics only reach back 30 minutes, so
-# this runs every 15 minutes and stores each 27-minute window of per-minute
-# rows as an artifact. Windows overlap on purpose: GitHub delays scheduled runs
-# under load, and the overlap absorbs that; duplicates are dropped when the
-# artifacts are summarized. It stops sampling by itself after STOP_AFTER.
+# each sample covers the last 27 minutes as per-minute rows.
+#
+# GitHub ran the 15-minute schedule only about every 6 hours, which left ~90%
+# of the time unsampled. So each run now keeps sampling every 25 minutes for
+# about 5.5 hours; the schedule just (re)starts it, and the concurrency group
+# queues the next run behind the current one. Windows overlap on purpose and
+# duplicates are dropped when the artifacts are summarized. The repo is public,
+# so the long runs cost no Actions minutes. It stops by itself after STOP_AFTER.
 name: Route CPU monitor
 
 on:
@@ -18,14 +22,16 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  STOP_AFTER: "2026-12-23T16:00:00Z"
+  STOP_AFTER: "2026-12-30T23:59:00Z"
+  RUN_MINUTES: "330"
+  EVERY_MINUTES: "25"
   VERCEL_ORG_ID: team_nIOUlgL87jxtuzbBiGDMfHxH
   VERCEL_PROJECT_ID: prj_y9qfC8tWT0A4l7w5Tw4Uzfq88JIr
 
 jobs:
   sample:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 350
     steps:
       - name: Check sampling period
         id: period
@@ -36,14 +42,21 @@ jobs:
             echo "Sampling period ended at $STOP_AFTER; nothing to do."
           fi
 
-      - name: Query per-route CPU for the last 27 minutes
+      - name: Sample per-route CPU every 25 minutes for ~5.5 hours
         if: steps.period.outputs.active == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          start=$(date -u -d '-27 min' +%Y-%m-%dT%H:%M:00Z)
-          end=$(date -u -d '-1 min' +%Y-%m-%dT%H:%M:00Z)
-          cat > query.json <<EOF
+          npm install --global --silent vercel@latest
+          mkdir -p out
+          deadline=$(( $(date -u +%s) + RUN_MINUTES * 60 ))
+          stop=$(date -u -d "$STOP_AFTER" +%s)
+          [ "$stop" -lt "$deadline" ] && deadline=$stop
+
+          sample() {
+            start=$(date -u -d '-27 min' +%Y-%m-%dT%H:%M:00Z)
+            end=$(date -u -d '-1 min' +%Y-%m-%dT%H:%M:00Z)
+            cat > query.json <<EOF
           {
             "metrics": {
               "cpu": { "metric": "vercel.function_invocation.function_cpu_time_ms", "aggregation": "sum" },
@@ -58,18 +71,32 @@ jobs:
             "scope": { "ownerId": "$VERCEL_ORG_ID", "projectIds": ["$VERCEL_PROJECT_ID"] }
           }
           EOF
-          mkdir -p out
-          npx --yes vercel@latest metrics --data - --json --token "$VERCEL_TOKEN" < query.json > response.json
-          # Keep only the per-minute rows; fail loudly if the API returned an error.
-          jq -e --arg s "$start" --arg e "$end" \
-            '{start: $s, end: $e, rows: [.data[] | select((.n // 0) > 0)]}' response.json \
-            > "out/route-cpu-$(date -u +%Y%m%dT%H%M).json" \
-            || { jq '.error // .' response.json; exit 1; }
+            vercel metrics --data - --json --token "$VERCEL_TOKEN" < query.json > response.json || return 1
+            # Keep only the per-minute rows; report the API error if there is one.
+            jq -e --arg s "$start" --arg e "$end" \
+              '{start: $s, end: $e, rows: [.data[] | select((.n // 0) > 0)]}' response.json \
+              > "out/route-cpu-$(date -u +%Y%m%dT%H%M).json" \
+              || { jq '.error // .' response.json; return 1; }
+          }
 
-      - name: Upload sample
-        if: steps.period.outputs.active == 'true'
+          ok=0; failed=0
+          while :; do
+            if sample; then ok=$((ok + 1)); else failed=$((failed + 1)); fi
+            next=$(( $(date -u +%s) + EVERY_MINUTES * 60 ))
+            [ "$next" -ge "$deadline" ] && break
+            sleep $(( EVERY_MINUTES * 60 ))
+          done
+          echo "Samples: $ok ok, $failed failed"
+          # Fail the run only if nothing at all was collected.
+          [ "$ok" -gt 0 ]
+
+      - name: Upload samples
+        # Upload whatever was collected, even if a later sample failed.
+        if: always() && steps.period.outputs.active == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: route-cpu-${{ github.run_id }}
           path: out/
-          retention-days: 14
+          # Long enough to summarize after the period ends on Dec 30.
+          retention-days: 30
+          if-no-files-found: ignore
