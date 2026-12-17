@@ -6,6 +6,7 @@ import Reveal from "@/components/Reveal";
 import AvatarPicker from "./_components/AvatarPicker";
 import ProfileForm from "./_components/ProfileForm";
 import PasswordForm from "./_components/PasswordForm";
+import DeleteAccountForm from "@/components/account/DeleteAccountForm";
 import { getI18n } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 
@@ -77,6 +78,14 @@ export default async function ProfilePage() {
                         <span dir="ltr" className="font-medium text-ink">{user.email}</span>
                     </p>
                     <PasswordForm hasPassword={!!user.passwordHash} email={user.email} />
+                </section>
+            </Reveal>
+
+            <Reveal delay={210}>
+                <section className="rounded-2xl border border-destructive/30 bg-card p-6">
+                    <h2 className="mb-1 font-serif text-lg font-semibold">{t.account.dangerZone}</h2>
+                    <p className="mb-5 text-sm text-grey">{t.account.dangerZoneBody}</p>
+                    <DeleteAccountForm hasPassword={!!user.passwordHash} />
                 </section>
             </Reveal>
         </div>
