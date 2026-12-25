@@ -31,6 +31,13 @@ export type ParsedArticle = {
   resources: ResourceInput[]
 }
 
+/** Writers often paste "example.com/page"; treat a bare domain as https. */
+function resourceUrl(value: string | null): string | null {
+  if (!value) return null
+  const bareDomain = /^[^\s/:@]+\.[^\s/:@]{2,}([/?#]\S*)?$/
+  return plainUrl(bareDomain.test(value) ? `https://${value}` : value)
+}
+
 export function parseArticleInput(
   body: Record<string, unknown>
 ): { error: string } | { data: ParsedArticle } {
@@ -54,15 +61,20 @@ export function parseArticleInput(
   }
 
   const rawResources = Array.isArray(body.resources) ? body.resources : []
-  const resources: ResourceInput[] = rawResources
-    .slice(0, 20)
-    .map((entry) => {
-      const row = (entry ?? {}) as Record<string, unknown>
-      const url = plainUrl(row.url)
-      const label = trimmedOrNull(row.label, 120)
-      return url ? { url, label: label ?? url } : null
-    })
-    .filter((row): row is ResourceInput => row !== null)
+  const resources: ResourceInput[] = []
+  for (const entry of rawResources.slice(0, 20)) {
+    const row = (entry ?? {}) as Record<string, unknown>
+    const label = trimmedOrNull(row.label, 120)
+    const typedUrl = trimmedOrNull(row.url, 2000)
+    // A row that was added and left empty isn't a source.
+    if (!label && !typedUrl) continue
+
+    const url = resourceUrl(typedUrl)
+    // Say so instead of dropping the row: a source that vanished on save looked
+    // to the reviewer as if the writer had never given one.
+    if (!url) return { error: "Every source needs a valid link (https://…)" }
+    resources.push({ url, label: label ?? url })
+  }
 
   return {
     data: {

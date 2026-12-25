@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 import toast from "react-hot-toast"
 
+import { CoverImage } from "@/components/journal/CoverImage"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -243,34 +244,49 @@ export function ArticleReviewCard({
                   </DialogDescription>
                 </DialogHeader>
 
+                {article.coverUrl && (
+                  <CoverImage
+                    src={article.coverUrl}
+                    fit="mounted"
+                    className="[&>img]:max-h-72"
+                    sizes="(max-width:768px) 100vw, 720px"
+                  />
+                )}
+
                 {/* Sanitised on write in lib/journal/sanitize.ts — this is the
                     stored, already-cleaned HTML. */}
                 <article
                   dir="rtl"
                   lang="ar"
-                  className="prose-article max-h-[40vh] overflow-y-auto rounded-xl border border-beige bg-paper p-4"
+                  className="prose-article min-h-[30vh] max-h-[40vh] overflow-y-auto rounded-xl border border-beige bg-paper p-4"
                   dangerouslySetInnerHTML={{ __html: article.contentHtml }}
                 />
 
-                {article.resources.length > 0 && (
-                  <div dir="rtl" lang="ar" className="rounded-xl border border-beige p-3">
-                    <p className="text-xs font-semibold">المصادر</p>
-                    <ul className="mt-1 space-y-1">
-                      {article.resources.map((resource) => (
-                        <li key={resource.url} className="text-xs">
+                {/* Always shown, so "no sources" is a fact the reviewer can see
+                    rather than a section that silently isn't there. */}
+                <div className="rounded-xl border border-beige p-3">
+                  <p className="text-sm font-semibold">{t.journal.resources}</p>
+                  {article.resources.length > 0 ? (
+                    <ul dir="rtl" lang="ar" className="mt-1.5 space-y-1">
+                      {article.resources.map((resource, index) => (
+                        <li key={index} className="text-sm">
                           <a
                             href={resource.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-clay underline"
+                            className="break-words text-clay underline"
                           >
                             {resource.label}
                           </a>
                         </li>
                       ))}
                     </ul>
-                  </div>
-                )}
+                  ) : (
+                    <p className="mt-1 text-sm italic text-muted-foreground">
+                      {t.journalForm.noResources}
+                    </p>
+                  )}
+                </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">

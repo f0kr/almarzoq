@@ -13,8 +13,16 @@ import { cn } from "@/lib/utils"
  * on-palette and the text readable.
  */
 const PANEL_IMAGES: Record<"journal" | "courses", string | null> = {
-  journal: "/hero/journal.jpg", // Leonardo, Vitruvian Man — ink and notebook script
-  courses: "/hero/courses.jpg", // Michelangelo, studies for the Libyan Sibyl — red chalk
+  journal: "/hero/vitruvian-man.jpg", // Leonardo, Vitruvian Man — ink and notebook script
+  courses: "/hero/libyan-sibyl.jpg", // Michelangelo, studies for the Libyan Sibyl — red chalk
+}
+
+/** Which part of each photo stays in view when the panel is wider than the
+ *  photo: both are portrait sheets with the head near the top. The files are
+ *  cropped inside the scanned sheet's edge, so no border shows at the seam. */
+const PANEL_FOCUS: Record<"journal" | "courses", string> = {
+  journal: "object-[50%_28%]",
+  courses: "object-[50%_4%]",
 }
 
 type PanelProps = {
@@ -94,7 +102,7 @@ function Panel({ seam, kind, href, icon: Icon, title, description, cta, arrow }:
           touch on hover so the panel reads as a door, not a banner. */}
       <div className="absolute inset-0 -z-10 transition-transform duration-500 ease-out group-hover:scale-[1.04]">
         {image ? (
-          <Image src={image} alt="" fill sizes="(max-width:768px) 50vw, 384px" className="object-cover" />
+          <Image src={image} alt="" fill sizes="(max-width:768px) 50vw, 384px" className={cn("object-cover", PANEL_FOCUS[kind])} />
         ) : (
           <div className={cn("h-full w-full", kind === "journal" ? "hero-panel-journal" : "hero-panel-courses")} />
         )}
