@@ -517,3 +517,19 @@
   background: radial-gradient(110% 80% at 75% 20%, var(--cream), transparent 60%);
   opacity: 0.4;
 }
+
+/* The journal opened from the mobile app: see app/(journal)/layout.tsx. */
+[data-in-app] .hide-in-app {
+  display: none !important;
+}
+[data-in-app] .inert-in-app {
+  pointer-events: none;
+}
+/* Full links to our own site (an author's website, a link in an article). In
+   running text the words stay and only the link is switched off. */
+[data-in-app] a[href*="almrzoq.academy"]:not([href*="almrzoq.academy/journal"], [href*="instagram.com"], [href*="mailto:"]) {
+  pointer-events: none;
+}
+[data-in-app] a[href*="almrzoq.academy"][target="_blank"]:not([href*="almrzoq.academy/journal"], [href*="instagram.com"], .prose-article *) {
+  display: none;
+}

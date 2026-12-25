@@ -153,7 +153,7 @@ export default async function ArticlePage({
                 {author.displayName}
               </Link>
               {author.teacherId && (
-                <Badge asChild variant="sage" className="ms-2 text-[10px] hover:bg-sage-deep">
+                <Badge asChild variant="sage" className="hide-in-app ms-2 text-[10px] hover:bg-sage-deep">
                   <Link href={`/masters/${author.teacherId}`}>{t.journal.academyMaster}</Link>
                 </Badge>
               )}
