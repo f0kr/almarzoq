@@ -3,7 +3,7 @@
 import { useAuth, useUser } from "@/components/providers/SessionProvider"
 import { SignInButton } from "@/components/auth/SignInButton"
 import { UserButton } from "@/components/auth/UserButton"
-import { LogOut } from "lucide-react"
+import { LogOut, Presentation } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Button } from "./ui/button"
@@ -35,19 +35,19 @@ export default function NavBarRoutes() {
             <SearchInput/>
         </div>
       )}
-            <div className={cn(`flex text-lg md:hidden lg:hidden font-serif`,
+            <div className={cn(`flex min-w-0 overflow-hidden whitespace-nowrap text-base sm:text-lg md:hidden lg:hidden font-serif`,
                             isCoursePage && 'hidden'
             )}>
             {locale === "ar" ? (
               <p>{t.meta.siteName}</p>
             ) : (
               <>
-              <div className='text-center flex w-full'>Al<h1 className='italic text-primary'>mrzoq </h1></div>
+              <div className='text-center flex w-full'>Al<h1 className='italic text-primary me-1'>mrzoq</h1></div>
               <p>Academy</p>
               </>
             )}
             </div>
-        <div className="flex gap-x-2 ms-auto justify-center items-center">
+        <div className="flex shrink-0 gap-x-2 ms-auto ps-1 justify-center items-center">
             <LanguageSwitch />
             {isTeacherPage ? (
                 <Link href="/">
@@ -58,8 +58,11 @@ export default function NavBarRoutes() {
                 </Link>
             ): isCoursePage ? null : isTeacher(userId) ? (
                 <Link href="/teacher/courses">
-                <Button size="sm" variant="ghost">
-                    {t.nav.teacherMode}
+                {/* Icon only on phones: with the label, the row was wider than
+                    the screen and pushed the account picture off its edge. */}
+                <Button size="sm" variant="ghost" aria-label={t.nav.teacherMode} title={t.nav.teacherMode}>
+                    <Presentation className="h-4 w-4 sm:hidden" />
+                    <span className="hidden sm:inline">{t.nav.teacherMode}</span>
                 </Button>
                 </Link>
             ) : null}
