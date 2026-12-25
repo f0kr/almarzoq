@@ -155,7 +155,7 @@ export default async function JournalAuthorPage({ params }: Props) {
                 {author.teacherId && (
                   <Link
                     href={`/masters/${author.teacherId}`}
-                    className="flex items-center gap-2 rounded-full border border-sage bg-sage-pale px-3 py-1.5 text-xs font-semibold text-sage-deep transition hover:bg-sage hover:text-sage-pale"
+                    className="hide-in-app flex items-center gap-2 rounded-full border border-sage bg-sage-pale px-3 py-1.5 text-xs font-semibold text-sage-deep transition hover:bg-sage hover:text-sage-pale"
                   >
                     <GraduationCap className="h-4 w-4" />
                     {a.masterPage}

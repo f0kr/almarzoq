@@ -35,7 +35,7 @@ const formSchema = z.object({
     .url(i18nMessage("teacher.invalidUrl"))
     .regex(
       /^(https?:\/\/)?((t\.me\/(\+?[A-Za-z0-9_-]+))|(chat\.whatsapp\.com\/[A-Za-z0-9]+))(\?[^#]*)?(#.*)?$/,
-      "Must be a valid Telegram or WhatsApp group link",
+      i18nMessage("teacher.groupLinkInvalid"),
     ),
 });
 
@@ -97,6 +97,7 @@ export default function GroupUrlsForm({ initialData, courseId }: Props) {
       {isCreating && (
         <Form {...form}>
           <form
+            noValidate
             className="space-y-4 mt-4"
             onSubmit={form.handleSubmit(onSubmit)}
           >
@@ -155,7 +156,7 @@ export default function GroupUrlsForm({ initialData, courseId }: Props) {
             !initialData.length && "text-muted-foreground italic",
           )}
         >
-          {!initialData.length && "No groups added"}
+          {!initialData.length && t.teacher.noGroupsAdded}
 
           {initialData.map((g) => (
             <div

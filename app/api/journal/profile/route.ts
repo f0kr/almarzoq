@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { parseAuthorProfile } from "@/lib/journal/profileInput"
 import { isTeacher } from "@/lib/teacher"
+import { getI18n } from "@/lib/i18n/server"
 
 /**
  * Save a journal author profile: name, picture, short bio, CV and links.
@@ -12,14 +13,15 @@ import { isTeacher } from "@/lib/teacher"
  * profile that already exists.
  */
 export async function PATCH(req: Request) {
+  const { t } = await getI18n()
   try {
     const { userId } = await auth()
-    if (!userId) return new NextResponse("Unauthorized", { status: 401 })
+    if (!userId) return new NextResponse(t.apiErrors.unauthorized, { status: 401 })
 
     const body = (await req.json()) as Record<string, unknown>
     const authorId = typeof body.authorId === "string" ? body.authorId : null
 
-    const parsed = parseAuthorProfile(body)
+    const parsed = parseAuthorProfile(body, t)
     if ("error" in parsed) return new NextResponse(parsed.error, { status: 400 })
     const { data } = parsed
 
@@ -28,10 +30,10 @@ export async function PATCH(req: Request) {
         where: { id: authorId },
         select: { id: true, userId: true },
       })
-      if (!target) return new NextResponse("Not Found", { status: 404 })
+      if (!target) return new NextResponse(t.apiErrors.notFound, { status: 404 })
       // Your own profile by id is fine; anyone else's needs an admin.
       if (target.userId !== userId && !isTeacher(userId)) {
-        return new NextResponse("Unauthorized", { status: 401 })
+        return new NextResponse(t.apiErrors.unauthorized, { status: 401 })
       }
 
       const profile = await db.editorProfile.update({
@@ -51,6 +53,6 @@ export async function PATCH(req: Request) {
     return NextResponse.json(profile)
   } catch (error) {
     console.log("[JOURNAL_PROFILE]", error)
-    return new NextResponse("Internal Server Error", { status: 500 })
+    return new NextResponse(t.apiErrors.serverError, { status: 500 })
   }
 }

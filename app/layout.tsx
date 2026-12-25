@@ -162,6 +162,8 @@ export default async function RootLayout({
         where --font-inter / --font-arabic are defined. On <body> they were out
         of reach, so all body text fell back to the system font. */}
     <html
+      // The journal marks <html> when the mobile app opens it, before hydration.
+      suppressHydrationWarning
       lang={locale}
       dir={dir}
       className={`${inter.variable} ${playfair.variable} ${geistMono.variable} ${alexandria.variable}`}

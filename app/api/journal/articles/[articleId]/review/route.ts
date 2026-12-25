@@ -7,6 +7,7 @@ import {
   sendArticleApprovedEmail,
   sendArticleChangesRequestedEmail,
 } from "@/lib/email"
+import { getI18n } from "@/lib/i18n/server"
 
 /**
  * The admin's decision on a submission.
@@ -19,10 +20,11 @@ export async function POST(
   req: Request,
   { params }: Readonly<{ params: Promise<{ articleId: string }> }>
 ) {
+  const { t } = await getI18n()
   try {
     const { userId } = await auth()
     if (!userId || !isTeacher(userId)) {
-      return new NextResponse("Unauthorized", { status: 401 })
+      return new NextResponse(t.apiErrors.unauthorized, { status: 401 })
     }
 
     const { articleId } = await params
@@ -32,17 +34,17 @@ export async function POST(
       where: { id: articleId },
       include: { author: { select: { id: true, userId: true } } },
     })
-    if (!article) return new NextResponse("Not Found", { status: 404 })
+    if (!article) return new NextResponse(t.apiErrors.notFound, { status: 404 })
 
     const decision = body.decision
     if (decision !== "APPROVED" && decision !== "CHANGES_REQUESTED") {
-      return new NextResponse("Unknown decision", { status: 400 })
+      return new NextResponse(t.apiErrors.unknownDecision, { status: 400 })
     }
 
     // A draft has never been submitted, and an archived article is out of the
     // flow — neither is the reviewer's to decide on.
     if (article.status === "DRAFT" || article.status === "ARCHIVED") {
-      return new NextResponse("This article is not awaiting review", { status: 409 })
+      return new NextResponse(t.apiErrors.notAwaitingReview, { status: 409 })
     }
 
     const reasons = Array.isArray(body.reasons)
@@ -54,7 +56,7 @@ export async function POST(
       typeof body.note === "string" && body.note.trim() ? body.note.trim().slice(0, 2000) : null
 
     if (decision === "CHANGES_REQUESTED" && reasons.length === 0 && !note) {
-      return new NextResponse("Pick at least one reason, or write a note", { status: 400 })
+      return new NextResponse(t.apiErrors.reasonRequired, { status: 400 })
     }
 
     // The admin resolves an "Other" proposal into a real category here.
@@ -64,7 +66,7 @@ export async function POST(
         where: { id: categoryId },
         select: { id: true },
       })
-      if (!category) return new NextResponse("Unknown category", { status: 400 })
+      if (!category) return new NextResponse(t.apiErrors.categoryUnavailable, { status: 400 })
     }
 
     // And confirms (or clears) the author's self-claimed master profile.
@@ -78,7 +80,7 @@ export async function POST(
       if (typeof body.publishAt === "string" && body.publishAt) {
         const when = new Date(body.publishAt)
         if (Number.isNaN(when.getTime())) {
-          return new NextResponse("Invalid publish date", { status: 400 })
+          return new NextResponse(t.apiErrors.invalidPublishDate, { status: 400 })
         }
         // A date in the past means "now" — scheduling backwards would leave the
         // article stranded as SCHEDULED with a time the cron has already passed.
@@ -89,7 +91,7 @@ export async function POST(
       }
 
       if (!article.slug) {
-        return new NextResponse("Article has no slug", { status: 500 })
+        return new NextResponse(t.apiErrors.articleNoSlug, { status: 500 })
       }
     }
 
@@ -152,7 +154,7 @@ export async function POST(
     })
   } catch (error) {
     console.log("[ARTICLE_REVIEW]", error)
-    return new NextResponse("Internal Server Error", { status: 500 })
+    return new NextResponse(t.apiErrors.serverError, { status: 500 })
   }
 }
 
@@ -161,10 +163,11 @@ export async function DELETE(
   _req: Request,
   { params }: Readonly<{ params: Promise<{ articleId: string }> }>
 ) {
+  const { t } = await getI18n()
   try {
     const { userId } = await auth()
     if (!userId || !isTeacher(userId)) {
-      return new NextResponse("Unauthorized", { status: 401 })
+      return new NextResponse(t.apiErrors.unauthorized, { status: 401 })
     }
 
     const { articleId } = await params
@@ -173,9 +176,9 @@ export async function DELETE(
       where: { id: articleId },
       select: { status: true },
     })
-    if (!article) return new NextResponse("Not Found", { status: 404 })
+    if (!article) return new NextResponse(t.apiErrors.notFound, { status: 404 })
     if (article.status !== "PUBLISHED" && article.status !== "SCHEDULED") {
-      return new NextResponse("Only a live or scheduled article can be taken down", {
+      return new NextResponse(t.apiErrors.onlyLiveTakenDown, {
         status: 409,
       })
     }
@@ -188,6 +191,6 @@ export async function DELETE(
     return NextResponse.json({ id: updated.id, status: updated.status })
   } catch (error) {
     console.log("[ARTICLE_ARCHIVE]", error)
-    return new NextResponse("Internal Server Error", { status: 500 })
+    return new NextResponse(t.apiErrors.serverError, { status: 500 })
   }
 }

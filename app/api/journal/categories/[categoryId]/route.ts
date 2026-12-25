@@ -3,23 +3,25 @@ import { isTeacher } from "@/lib/teacher";
 import { auth } from "@/lib/auth";
 import { uniqueSlug } from "@/lib/journal/slug";
 import { NextResponse } from "next/server";
+import { getI18n } from "@/lib/i18n/server";
 
 export async function PATCH(
   req: Request,
   { params }: Readonly<{ params: Promise<{ categoryId: string }> }>
 ) {
+  const { t } = await getI18n();
   try {
     const { userId } = await auth();
     const { categoryId } = await params;
 
     if (!userId || !isTeacher(userId)) {
-      return new NextResponse("Unauthorized", { status: 401 });
+      return new NextResponse(t.apiErrors.unauthorized, { status: 401 });
     }
 
     const { name, nameAr, isActive, position } = await req.json();
 
     const current = await db.journalCategory.findUnique({ where: { id: categoryId } });
-    if (!current) return new NextResponse("Not Found", { status: 404 });
+    if (!current) return new NextResponse(t.apiErrors.notFound, { status: 404 });
 
     const data: {
       name?: string;
@@ -32,7 +34,7 @@ export async function PATCH(
     if (typeof name === "string") {
       const trimmedName = name.trim();
       if (trimmedName.length < 2) {
-        return new NextResponse("Name must be at least 2 characters", { status: 400 });
+        return new NextResponse(t.apiErrors.nameTooShort, { status: 400 });
       }
 
       if (trimmedName !== current.name) {
@@ -41,7 +43,7 @@ export async function PATCH(
           select: { id: true },
         });
         if (clash) {
-          return new NextResponse("A category with that name already exists", { status: 409 });
+          return new NextResponse(t.apiErrors.categoryExists, { status: 409 });
         }
 
         data.name = trimmedName;
@@ -71,7 +73,7 @@ export async function PATCH(
     return NextResponse.json(category);
   } catch (error) {
     console.log("[JOURNAL_CATEGORY_PATCH]", error);
-    return new NextResponse("Internal Server Error", { status: 500 });
+    return new NextResponse(t.apiErrors.serverError, { status: 500 });
   }
 }
 
@@ -79,12 +81,13 @@ export async function DELETE(
   _req: Request,
   { params }: Readonly<{ params: Promise<{ categoryId: string }> }>
 ) {
+  const { t } = await getI18n();
   try {
     const { userId } = await auth();
     const { categoryId } = await params;
 
     if (!userId || !isTeacher(userId)) {
-      return new NextResponse("Unauthorized", { status: 401 });
+      return new NextResponse(t.apiErrors.unauthorized, { status: 401 });
     }
 
     // Articles keep a nullable categoryId with no cascade, so deleting a
@@ -93,7 +96,7 @@ export async function DELETE(
     const inUse = await db.article.count({ where: { categoryId } });
     if (inUse > 0) {
       return new NextResponse(
-        `${inUse} article${inUse === 1 ? "" : "s"} still use this category. Move them first, or deactivate it instead.`,
+        t.apiErrors.categoryInUse(inUse),
         { status: 409 }
       );
     }
@@ -103,6 +106,6 @@ export async function DELETE(
     return NextResponse.json(category);
   } catch (error) {
     console.log("[JOURNAL_CATEGORY_DELETE]", error);
-    return new NextResponse("Internal Server Error", { status: 500 });
+    return new NextResponse(t.apiErrors.serverError, { status: 500 });
   }
 }

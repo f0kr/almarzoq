@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Chapter, Course, Lecture } from '@prisma/client'
 import { LecturesList } from './LecturesList'
+import { i18nMessage } from "@/lib/i18n/config"
 import { useI18n } from "@/components/providers/I18nProvider"
 
 interface LecturesFormProps {
@@ -23,7 +24,7 @@ interface LecturesFormProps {
 }
 
 const formSchema = z.object({
-    title: z.string().min(1)
+    title: z.string().min(1, i18nMessage("teacher.titleRequired"))
 })
 
 

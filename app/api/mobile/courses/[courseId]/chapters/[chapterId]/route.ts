@@ -1,3 +1,4 @@
+import { getI18n } from "@/lib/i18n/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
@@ -69,7 +70,7 @@ export async function GET(
 
     if (!course) {
       return addCorsHeaders(
-        NextResponse.json({ error: "Not found" }, { status: 404 }),
+        NextResponse.json({ error: (await getI18n()).t.apiErrors.notFound }, { status: 404 }),
         req
       );
     }
@@ -80,7 +81,7 @@ export async function GET(
     const index = course.chapters.findIndex((c) => c.id === chapterId);
     if (index === -1) {
       return addCorsHeaders(
-        NextResponse.json({ error: "Chapter not found" }, { status: 404 }),
+        NextResponse.json({ error: (await getI18n()).t.apiErrors.chapterNotFound }, { status: 404 }),
         req
       );
     }
@@ -164,7 +165,7 @@ export async function PUT(
 
     if (!userId) {
       return addCorsHeaders(
-        NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+        NextResponse.json({ error: (await getI18n()).t.apiErrors.unauthorized }, { status: 401 }),
         req
       );
     }
@@ -188,7 +189,7 @@ export async function PUT(
 
     if (!chapter) {
       return addCorsHeaders(
-        NextResponse.json({ error: "Chapter not found" }, { status: 404 }),
+        NextResponse.json({ error: (await getI18n()).t.apiErrors.chapterNotFound }, { status: 404 }),
         req
       );
     }
@@ -197,7 +198,7 @@ export async function PUT(
     const hasAccess = isFreeCourse || chapter.course.purchases.length > 0;
     if (!chapter.isFree && !hasAccess) {
       return addCorsHeaders(
-        NextResponse.json({ error: "Chapter is locked" }, { status: 403 }),
+        NextResponse.json({ error: (await getI18n()).t.apiErrors.chapterLocked }, { status: 403 }),
         req
       );
     }

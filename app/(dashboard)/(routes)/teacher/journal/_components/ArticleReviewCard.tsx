@@ -240,7 +240,7 @@ export function ArticleReviewCard({
                     {article.title}
                   </DialogTitle>
                   <DialogDescription className="text-start">
-                    by {article.authorName}
+                    {t.teacher.byAuthor(article.authorName)}
                   </DialogDescription>
                 </DialogHeader>
 
@@ -319,7 +319,7 @@ export function ArticleReviewCard({
                     <label className="text-sm font-semibold">
                       {t.teacher.masterProfile}
                       <span className="ms-1 font-normal text-muted-foreground">
-                        (author&apos;s claim — verify)
+                        {t.teacher.authorClaim}
                       </span>
                     </label>
                     <Select value={teacherId} onValueChange={setTeacherId}>

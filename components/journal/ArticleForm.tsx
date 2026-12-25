@@ -102,7 +102,7 @@ export function ArticleForm({ initial, categories, author }: ArticleFormProps) {
       router.push("/journal/mine")
       router.refresh()
     } catch (error) {
-      // The API answers in Arabic with the specific problem — show that, not a
+      // The API answers in the site's language with the specific problem — show that, not a
       // generic failure.
       toast.error(apiErrorMessage(error, f.saveFailed))
       console.log(error)

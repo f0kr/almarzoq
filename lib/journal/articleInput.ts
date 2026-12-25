@@ -10,6 +10,7 @@ import {
   readingMinutes,
   sanitizeArticleHtml,
 } from "@/lib/journal/sanitize"
+import type { Dictionary } from "@/lib/i18n/dictionaries"
 import { plainUrl, trimmedOrNull } from "@/lib/journal/profileInput"
 
 export const MIN_TITLE_LENGTH = 6
@@ -39,11 +40,12 @@ function resourceUrl(value: string | null): string | null {
 }
 
 export function parseArticleInput(
-  body: Record<string, unknown>
+  body: Record<string, unknown>,
+  t: Dictionary
 ): { error: string } | { data: ParsedArticle } {
   const title = typeof body.title === "string" ? body.title.trim() : ""
   if (title.length < MIN_TITLE_LENGTH) {
-    return { error: `Title is too short (at least ${MIN_TITLE_LENGTH} characters)` }
+    return { error: t.apiErrors.titleTooShort(MIN_TITLE_LENGTH) }
   }
 
   const contentHtml = sanitizeArticleHtml(
@@ -51,13 +53,13 @@ export function parseArticleInput(
   )
   const contentText = htmlToPlainText(contentHtml)
   if (contentText.length < MIN_BODY_LENGTH) {
-    return { error: `Article body is too short (at least ${MIN_BODY_LENGTH} characters)` }
+    return { error: t.apiErrors.bodyTooShort(MIN_BODY_LENGTH) }
   }
 
   const categoryId = trimmedOrNull(body.categoryId, 64)
   const proposedCategory = trimmedOrNull(body.proposedCategory, 60)
   if (!categoryId && !proposedCategory) {
-    return { error: "Choose a category for the article" }
+    return { error: t.apiErrors.chooseCategory }
   }
 
   const rawResources = Array.isArray(body.resources) ? body.resources : []
@@ -72,7 +74,7 @@ export function parseArticleInput(
     const url = resourceUrl(typedUrl)
     // Say so instead of dropping the row: a source that vanished on save looked
     // to the reviewer as if the writer had never given one.
-    if (!url) return { error: "Every source needs a valid link (https://…)" }
+    if (!url) return { error: t.apiErrors.sourceNeedsLink }
     resources.push({ url, label: label ?? url })
   }
 

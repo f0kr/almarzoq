@@ -9,6 +9,7 @@ import { ImageIcon, Pencil, PlusCircle } from "lucide-react"
 import { useState } from "react"
 import Image from "next/image"
 import { useI18n } from "@/components/providers/I18nProvider"
+import type { Dictionary } from "@/lib/i18n/dictionaries"
 
 // Cover images are enforced to ~3:1 so they crop well at every viewport
 // (the public page shows a band between roughly 2.2:1 and 5:1).
@@ -16,7 +17,7 @@ const COVER_RATIO = 3
 const RATIO_TOLERANCE = 0.15 // ±5%
 const MIN_WIDTH = 1200
 
-const validateCover = (file: File) =>
+const validateCover = (file: File, t: Dictionary) =>
     new Promise<string | null>((resolve) => {
         const url = URL.createObjectURL(file)
         const img = new window.Image()
@@ -25,11 +26,11 @@ const validateCover = (file: File) =>
             const ratio = img.naturalWidth / img.naturalHeight
             if (img.naturalWidth < MIN_WIDTH) {
                 resolve(
-                    `Image is too small (${img.naturalWidth}px wide). Use at least ${MIN_WIDTH}×${MIN_WIDTH / COVER_RATIO}px.`
+                    t.upload.coverTooSmall(img.naturalWidth, MIN_WIDTH, MIN_WIDTH / COVER_RATIO)
                 )
             } else if (Math.abs(ratio - COVER_RATIO) > RATIO_TOLERANCE) {
                 resolve(
-                    `Wrong aspect ratio (${img.naturalWidth}×${img.naturalHeight}). The cover must be 3:1 — for example 1500×500px.`
+                    t.upload.coverWrongRatio(img.naturalWidth, img.naturalHeight)
                 )
             } else {
                 resolve(null)
@@ -37,7 +38,7 @@ const validateCover = (file: File) =>
         }
         img.onerror = () => {
             URL.revokeObjectURL(url)
-            resolve("Could not read that image file.")
+            resolve(t.upload.unreadableImage)
         }
         img.src = url
     })
@@ -93,7 +94,7 @@ export default function CoverImageForm({ initialData, masterId }: CoverImageForm
                 ) : (
                     <div className="relative aspect-[3/1] mt-2">
                         <Image
-                            alt="Cover"
+                            alt={t.teacher.coverImage}
                             fill
                             className="object-cover rounded-md"
                             src={initialData.coverUrl}
@@ -105,7 +106,7 @@ export default function CoverImageForm({ initialData, masterId }: CoverImageForm
                 <div>
                     <FileUpload
                         endpoint="masterCover"
-                        validate={validateCover}
+                        validate={(file) => validateCover(file, t)}
                         onChange={(url) => {
                             if (url) {
                                 onSubmit({ coverUrl: url })
@@ -113,7 +114,7 @@ export default function CoverImageForm({ initialData, masterId }: CoverImageForm
                         }}
                     />
                     <div className="text-xs text-muted-foreground mt-4">
-                        Required: 3:1 aspect ratio, at least 1200×400px (e.g. 1500×500).
+                        {t.teacher.coverRequirements}{" "}
                         {t.teacher.coverHint}
                     </div>
                 </div>

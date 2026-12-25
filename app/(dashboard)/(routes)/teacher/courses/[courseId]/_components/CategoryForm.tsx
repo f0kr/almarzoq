@@ -88,7 +88,7 @@ export default function CategoryForm({
                 <p className={cn(
                     "text-sm mt-2",
                     !initialData.categoryId && "text-muted-foreground italic"
-                )}>{selectedOption?.label || "No category"}</p>
+                )}>{selectedOption?.label || t.teacher.noCategorySet}</p>
             )}
             {isEditing && (
                 <Form {...form}>

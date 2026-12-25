@@ -11,6 +11,7 @@ import { Pencil } from 'lucide-react'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { useRouter } from 'next/navigation'
+import { i18nMessage } from "@/lib/i18n/config"
 import { useI18n } from "@/components/providers/I18nProvider"
 
 interface ChapterTitleFormProps {
@@ -23,7 +24,7 @@ interface ChapterTitleFormProps {
 }
 
 const formSchema = z.object({
-    title: z.string().min(1)
+    title: z.string().min(1, i18nMessage("teacher.titleRequired"))
 })
 
 
