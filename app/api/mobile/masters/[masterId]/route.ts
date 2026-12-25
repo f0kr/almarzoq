@@ -1,3 +1,4 @@
+import { getI18n } from "@/lib/i18n/server";
 import { db } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 import { addCorsHeaders, handleCorsPreFlight } from "@/lib/cors";
@@ -53,7 +54,7 @@ export async function GET(
     });
 
     if (!master) {
-      const notFound = NextResponse.json({ error: "Not found" }, { status: 404 });
+      const notFound = NextResponse.json({ error: (await getI18n()).t.apiErrors.notFound }, { status: 404 });
       return addCorsHeaders(notFound, req);
     }
 

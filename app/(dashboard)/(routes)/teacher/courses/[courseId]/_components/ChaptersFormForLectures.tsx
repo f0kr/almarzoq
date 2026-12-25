@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Chapter, Course, Lecture } from '@prisma/client'
 import { ChaptersListForLectures } from './ChaptersListForLectures'
+import { i18nMessage } from "@/lib/i18n/config"
 import { useI18n } from "@/components/providers/I18nProvider"
 
 interface ChaptersFormProps {
@@ -23,7 +24,7 @@ interface ChaptersFormProps {
 }
 
 const formSchema = z.object({
-    title: z.string().min(1)
+    title: z.string().min(1, i18nMessage("teacher.titleRequired"))
 })
 
 
@@ -130,7 +131,7 @@ export default function ChaptersFormForLectures({
 
             {!isCreating && (
                 <div className={cn("text-sm mt-2", !initialData.chapters.length && "text-muted-foreground italic")}>
-                    {!initialData.chapters.length && "No chapters"}
+                    {!initialData.chapters.length && t.teacher.noChapters}
                     <ChaptersListForLectures
                     onEdit= {onEdit}
                     onReorder={onReorder}

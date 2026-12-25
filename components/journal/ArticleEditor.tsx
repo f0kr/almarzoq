@@ -33,6 +33,7 @@ import toast from "react-hot-toast"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useUploadThing } from "@/lib/uploadthing"
+import { uploadErrorMessage } from "@/lib/uploadError"
 import { useI18n } from "@/components/providers/I18nProvider"
 
 interface ArticleEditorProps {
@@ -69,7 +70,7 @@ export function ArticleEditor({
     },
     onUploadError: (error) => {
       setIsUploading(false)
-      toast.error(error.message)
+      toast.error(uploadErrorMessage(error, t))
     },
   })
 

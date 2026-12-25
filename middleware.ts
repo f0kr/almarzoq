@@ -6,6 +6,7 @@ import {
   isLocale,
   matchLocale,
 } from "@/lib/i18n/config";
+import { dictionaries } from "@/lib/i18n/dictionaries";
 
 // Same public routes as the previous clerkMiddleware, plus the new
 // auth pages/endpoints.
@@ -114,7 +115,10 @@ async function gate(req: NextRequest) {
   }
 
   if (pathname.startsWith("/api")) {
-    return new NextResponse("Unauthorized", { status: 401 });
+    // Some screens show this text as it is, so it follows the site's language.
+    const saved = req.cookies.get(LOCALE_COOKIE)?.value;
+    const locale = isLocale(saved) ? saved : matchLocale(req.headers.get("accept-language"));
+    return new NextResponse(dictionaries[locale].apiErrors.unauthorized, { status: 401 });
   }
 
   const signInUrl = new URL("/sign-in", req.url);

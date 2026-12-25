@@ -3,6 +3,7 @@
  * the profile form validates too, but only to tell the writer sooner.
  */
 
+import type { Dictionary } from "@/lib/i18n/dictionaries"
 import { htmlToPlainText, sanitizeArticleHtml } from "@/lib/journal/sanitize"
 import { MAX_BIO_LENGTH, MAX_CV_LENGTH } from "@/lib/journal/profileLimits"
 
@@ -55,11 +56,12 @@ export type ParsedProfile = {
 }
 
 export function parseAuthorProfile(
-  body: Record<string, unknown>
+  body: Record<string, unknown>,
+  t: Dictionary
 ): { error: string } | { data: ParsedProfile } {
   const displayName = typeof body.displayName === "string" ? body.displayName.trim() : ""
   if (displayName.length < 2) {
-    return { error: "Enter the name to show on your articles" }
+    return { error: t.apiErrors.authorNameRequired }
   }
 
   // Same allow-list as article bodies: the CV is rendered to every reader of
@@ -67,7 +69,7 @@ export function parseAuthorProfile(
   const cvHtml = sanitizeArticleHtml(typeof body.cv === "string" ? body.cv : "")
   const cvText = htmlToPlainText(cvHtml)
   if (cvText.length > MAX_CV_LENGTH) {
-    return { error: `The CV is too long (at most ${MAX_CV_LENGTH} characters)` }
+    return { error: t.apiErrors.cvTooLong(MAX_CV_LENGTH) }
   }
 
   return {

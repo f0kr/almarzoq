@@ -90,7 +90,7 @@ export default function DescriptionForm({
                     // direction, so mixed Arabic/English reads correctly here too.
                     "text-sm mt-2 whitespace-pre-line bidi-plaintext",
                     !initialData.description && "text-muted-foreground italic"
-                )}>{initialData.description || "No description"}</p>
+                )}>{initialData.description || t.teacher.noDescription}</p>
             )}
             {isEditing && (
                 <Form {...form}>

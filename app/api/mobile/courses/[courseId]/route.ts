@@ -1,3 +1,4 @@
+import { getI18n } from "@/lib/i18n/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getCourseDuration } from "@/actions/getCourseDuration";
@@ -55,7 +56,7 @@ export async function GET(
     });
 
     if (!course) {
-      const notFound = NextResponse.json({ error: "Not found" }, { status: 404 });
+      const notFound = NextResponse.json({ error: (await getI18n()).t.apiErrors.notFound }, { status: 404 });
       return addCorsHeaders(notFound, req);
     }
 

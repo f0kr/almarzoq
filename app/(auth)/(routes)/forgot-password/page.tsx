@@ -71,7 +71,7 @@ function ForgotPasswordForm() {
       title={t.auth.forgotTitle}
       subtitle={t.auth.forgotSubtitle}
     >
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <div>
           <Input
             type="email"

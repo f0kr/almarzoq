@@ -112,7 +112,7 @@ function SignInForm() {
         </span>
         <div className="h-px flex-1 bg-border" />
       </div>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <div>
           <Input
             type="email"

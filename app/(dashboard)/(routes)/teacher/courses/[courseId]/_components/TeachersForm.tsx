@@ -155,7 +155,7 @@ export default function TeachersForm({ initialData, courseId, options }: Teacher
                               <div className="flex flex-col">
                                 <span className="text-sm font-medium">{option.label}</span>
                                 <span className="text-xs text-muted-foreground line-clamp-1">
-                                  {option.title || "Title coming soon"}
+                                  {option.title || t.teacher.titleComingSoon}
                                 </span>
                               </div>
                             </label>

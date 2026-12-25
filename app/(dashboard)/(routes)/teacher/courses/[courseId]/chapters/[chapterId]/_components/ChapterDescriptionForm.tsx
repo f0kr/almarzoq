@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Chapter, Course } from '@prisma/client'
 import { Editor } from '@/components/Editor'
 import { Preview } from '@/components/Preview'
+import { i18nMessage } from "@/lib/i18n/config"
 import { useI18n } from "@/components/providers/I18nProvider"
 
 interface ChapterDescriptionFormProps {
@@ -26,7 +27,7 @@ interface ChapterDescriptionFormProps {
 }
 
 const formSchema = z.object({
-    description: z.string().min(1)
+    description: z.string().min(1, i18nMessage("teacher.descriptionRequired"))
 })
 
 
@@ -90,7 +91,7 @@ export default function ChapterDescriptionForm({
                 <div className={cn(
                     "text-sm mt-2",
                     !initialData.description && "text-muted-foreground italic"
-                )}>{!initialData.description && "No description"}
+                )}>{!initialData.description && t.teacher.noDescription}
                     {initialData.description && (
                         <Preview
                            value={initialData.description}

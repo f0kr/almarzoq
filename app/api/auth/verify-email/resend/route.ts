@@ -1,3 +1,4 @@
+import { getI18n } from "@/lib/i18n/server";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
@@ -19,7 +20,7 @@ export async function POST(req: NextRequest) {
   try {
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+      return NextResponse.json({ error: (await getI18n()).t.apiErrors.invalidEmail }, { status: 400 });
     }
 
     const user = await db.user.findUnique({

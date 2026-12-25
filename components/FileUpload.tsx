@@ -2,7 +2,20 @@
 
 import { UploadDropzone } from "@/lib/uploadthing"
 import { ourFileRouter } from "@/app/api/uploadthing/core"
+import { useI18n } from "@/components/providers/I18nProvider"
+import { uploadErrorMessage } from "@/lib/uploadError"
 import toast from "react-hot-toast"
+
+/** Image size limits in MB, as set in app/api/uploadthing/core.ts. */
+const IMAGE_LIMIT_MB: Partial<Record<keyof typeof ourFileRouter, number>> = {
+    userAvatar: 4,
+    articleCover: 8,
+    articleImage: 8,
+    courseImage: 4,
+    categoryIcon: 4,
+    profileUrl: 8,
+    masterCover: 8,
+}
 
 interface FileUploadProps {
     onChange: (url?: string, name?: string, key?: string) => void
@@ -12,6 +25,9 @@ interface FileUploadProps {
 }
 
 export default function FileUpload({onChange, endpoint, validate}: FileUploadProps) {
+    const { t } = useI18n()
+    const imageLimit = IMAGE_LIMIT_MB[endpoint]
+
     return (
         <UploadDropzone
             onBeforeUploadBegin={async (files) => {
@@ -32,6 +48,20 @@ export default function FileUpload({onChange, endpoint, validate}: FileUploadPro
                 uploadIcon: "text-clay",
                 button: "rounded-full bg-primary text-sm font-semibold ut-uploading:bg-tan after:bg-tan",
             }}
+            content={{
+                label: ({ ready }) => (ready ? t.upload.choose : t.common.loading),
+                allowedContent: imageLimit
+                    ? t.upload.imageUpTo(imageLimit)
+                    : endpoint === "chapterVideo"
+                      ? t.upload.video
+                      : t.upload.attachment,
+                button: ({ ready, isUploading, files }) => {
+                    if (!ready) return t.common.loading
+                    // The library's own progress percentage and cancel icon.
+                    if (isUploading) return null
+                    return files.length > 0 ? t.upload.uploadButton : t.upload.chooseButton
+                },
+            }}
             endpoint={endpoint}
             onClientUploadComplete={(res) => {
               if (!res || res.length === 0) return;
@@ -42,7 +72,7 @@ export default function FileUpload({onChange, endpoint, validate}: FileUploadPro
              onChange(file.ufsUrl, file.name, file.key);
   }}
             onUploadError={(error: Error) => {
-                toast.error(`${error?.message}`)
+                toast.error(uploadErrorMessage(error, t))
                 console.log(error)
             }}
         />

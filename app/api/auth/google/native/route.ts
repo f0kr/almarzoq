@@ -1,3 +1,4 @@
+import { getI18n } from "@/lib/i18n/server";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -42,14 +43,14 @@ export async function POST(req: NextRequest) {
       if (audiences.length === 0) {
         console.error("[AUTH_GOOGLE_NATIVE] No Google client IDs configured");
         return NextResponse.json(
-          { error: "Google sign-in is not configured" },
+          { error: (await getI18n()).t.apiErrors.googleNotConfigured },
           { status: 500 }
         );
       }
 
       const { idToken } = await req.json();
       if (!idToken || typeof idToken !== "string") {
-        return NextResponse.json({ error: "Missing idToken" }, { status: 400 });
+        return NextResponse.json({ error: (await getI18n()).t.apiErrors.googleFailed }, { status: 400 });
       }
 
       let payload;
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest) {
         }));
       } catch (err) {
         console.error("[AUTH_GOOGLE_NATIVE] token verify failed", err);
-        return NextResponse.json({ error: "Invalid Google token" }, { status: 401 });
+        return NextResponse.json({ error: (await getI18n()).t.apiErrors.googleFailed }, { status: 401 });
       }
 
       const sub = payload.sub;
@@ -72,7 +73,7 @@ export async function POST(req: NextRequest) {
 
       if (!sub || !email || !emailVerified) {
         return NextResponse.json(
-          { error: "Google account has no verified email" },
+          { error: (await getI18n()).t.apiErrors.googleNoEmail },
           { status: 401 }
         );
       }

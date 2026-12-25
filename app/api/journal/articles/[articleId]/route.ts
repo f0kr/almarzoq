@@ -4,15 +4,17 @@ import { db } from "@/lib/db"
 import { parseArticleInput } from "@/lib/journal/articleInput"
 import { uniqueSlug } from "@/lib/journal/slug"
 import { TERMS_VERSION } from "@/lib/journal/terms"
+import { getI18n } from "@/lib/i18n/server"
 
 /** Edit your own article, and optionally resubmit it after a rejection. */
 export async function PATCH(
   req: Request,
   { params }: Readonly<{ params: Promise<{ articleId: string }> }>
 ) {
+  const { t } = await getI18n()
   try {
     const { userId } = await auth()
-    if (!userId) return new NextResponse("Unauthorized", { status: 401 })
+    if (!userId) return new NextResponse(t.apiErrors.unauthorized, { status: 401 })
 
     const { articleId } = await params
 
@@ -21,9 +23,9 @@ export async function PATCH(
       include: { author: { select: { userId: true } } },
     })
 
-    if (!article) return new NextResponse("Not Found", { status: 404 })
+    if (!article) return new NextResponse(t.apiErrors.notFound, { status: 404 })
     if (article.author.userId !== userId) {
-      return new NextResponse("Unauthorized", { status: 401 })
+      return new NextResponse(t.apiErrors.unauthorized, { status: 401 })
     }
 
     // Only a draft or a returned article is the author's to change. While it
@@ -32,8 +34,8 @@ export async function PATCH(
     if (article.status !== "DRAFT" && article.status !== "CHANGES_REQUESTED") {
       return new NextResponse(
         article.status === "PENDING"
-          ? "This article is under review and can't be edited"
-          : "A published article can't be edited — contact the academy",
+          ? t.apiErrors.articleUnderReview
+          : t.apiErrors.publishedNoEdit,
         { status: 409 }
       )
     }
@@ -41,12 +43,12 @@ export async function PATCH(
     const body = (await req.json()) as Record<string, unknown>
     const submitting = body.action === "submit"
 
-    const parsed = parseArticleInput(body)
+    const parsed = parseArticleInput(body, t)
     if ("error" in parsed) return new NextResponse(parsed.error, { status: 400 })
     const { data } = parsed
 
     if (submitting && body.acceptedTerms !== true) {
-      return new NextResponse("You must accept the publishing declaration before submitting", { status: 400 })
+      return new NextResponse(t.apiErrors.mustAcceptTerms, { status: 400 })
     }
 
     if (data.categoryId) {
@@ -54,7 +56,7 @@ export async function PATCH(
         where: { id: data.categoryId, isActive: true },
         select: { id: true },
       })
-      if (!category) return new NextResponse("That category is not available", { status: 400 })
+      if (!category) return new NextResponse(t.apiErrors.categoryUnavailable, { status: 400 })
     }
 
     // Re-slug on a retitle only while the article has never been live, so no
@@ -110,7 +112,7 @@ export async function PATCH(
     return NextResponse.json({ id: updated.id, slug: updated.slug })
   } catch (error) {
     console.log("[ARTICLE_PATCH]", error)
-    return new NextResponse("Internal Server Error", { status: 500 })
+    return new NextResponse(t.apiErrors.serverError, { status: 500 })
   }
 }
 
@@ -119,9 +121,10 @@ export async function DELETE(
   _req: Request,
   { params }: Readonly<{ params: Promise<{ articleId: string }> }>
 ) {
+  const { t } = await getI18n()
   try {
     const { userId } = await auth()
-    if (!userId) return new NextResponse("Unauthorized", { status: 401 })
+    if (!userId) return new NextResponse(t.apiErrors.unauthorized, { status: 401 })
 
     const { articleId } = await params
 
@@ -130,12 +133,12 @@ export async function DELETE(
       include: { author: { select: { userId: true } } },
     })
 
-    if (!article) return new NextResponse("Not Found", { status: 404 })
+    if (!article) return new NextResponse(t.apiErrors.notFound, { status: 404 })
     if (article.author.userId !== userId) {
-      return new NextResponse("Unauthorized", { status: 401 })
+      return new NextResponse(t.apiErrors.unauthorized, { status: 401 })
     }
     if (article.publishedAt) {
-      return new NextResponse("A published article can't be deleted — contact the academy", { status: 409 })
+      return new NextResponse(t.apiErrors.publishedNoDelete, { status: 409 })
     }
 
     await db.article.delete({ where: { id: articleId } })
@@ -143,6 +146,6 @@ export async function DELETE(
     return NextResponse.json({ id: articleId })
   } catch (error) {
     console.log("[ARTICLE_DELETE]", error)
-    return new NextResponse("Internal Server Error", { status: 500 })
+    return new NextResponse(t.apiErrors.serverError, { status: 500 })
   }
 }

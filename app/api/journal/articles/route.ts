@@ -4,6 +4,7 @@ import { db } from "@/lib/db"
 import { parseArticleInput } from "@/lib/journal/articleInput"
 import { uniqueSlug } from "@/lib/journal/slug"
 import { TERMS_VERSION } from "@/lib/journal/terms"
+import { getI18n } from "@/lib/i18n/server"
 
 /**
  * The byline lives on the author profile (edited at /journal/profile), not on
@@ -33,20 +34,21 @@ async function ensureAuthorProfile(userId: string) {
 
 /** Create an article — saved as a draft, or sent straight to the review queue. */
 export async function POST(req: Request) {
+  const { t } = await getI18n()
   try {
     const { userId } = await auth()
-    if (!userId) return new NextResponse("Unauthorized", { status: 401 })
+    if (!userId) return new NextResponse(t.apiErrors.unauthorized, { status: 401 })
 
     const body = (await req.json()) as Record<string, unknown>
     const submitting = body.action === "submit"
 
-    const parsed = parseArticleInput(body)
+    const parsed = parseArticleInput(body, t)
     if ("error" in parsed) return new NextResponse(parsed.error, { status: 400 })
     const { data } = parsed
 
     // The declaration is only required to *submit*; a draft is still private.
     if (submitting && body.acceptedTerms !== true) {
-      return new NextResponse("You must accept the publishing declaration before submitting", { status: 400 })
+      return new NextResponse(t.apiErrors.mustAcceptTerms, { status: 400 })
     }
 
     if (data.categoryId) {
@@ -54,7 +56,7 @@ export async function POST(req: Request) {
         where: { id: data.categoryId, isActive: true },
         select: { id: true },
       })
-      if (!category) return new NextResponse("That category is not available", { status: 400 })
+      if (!category) return new NextResponse(t.apiErrors.categoryUnavailable, { status: 400 })
     }
 
     const author = await ensureAuthorProfile(userId)
@@ -95,6 +97,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ id: article.id, slug: article.slug }, { status: 201 })
   } catch (error) {
     console.log("[ARTICLE_CREATE]", error)
-    return new NextResponse("Internal Server Error", { status: 500 })
+    return new NextResponse(t.apiErrors.serverError, { status: 500 })
   }
 }
