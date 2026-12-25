@@ -1,8 +1,9 @@
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowLeft, PenLine } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { LanguageSwitch } from "@/components/LanguageSwitch"
+import { WriteButton } from "@/components/journal/WriteButton"
 import { getI18n } from "@/lib/i18n/server"
 
 /**
@@ -42,12 +43,7 @@ export default async function JournalLayout({ children }: { children: React.Reac
                 <span className="hidden sm:inline">{t.journal.academy}</span>
               </Link>
             </Button>
-            <Button asChild variant="soft" size="sm">
-              <Link href="/journal/submit">
-                <PenLine className="me-1.5 h-4 w-4" />
-                {t.journal.write}
-              </Link>
-            </Button>
+            <WriteButton />
           </div>
         </div>
       </header>
