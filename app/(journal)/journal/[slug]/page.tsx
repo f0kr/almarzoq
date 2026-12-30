@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { cache } from "react"
 import { ArrowLeft, Clock, Eye, Facebook, Globe, Instagram, Link2 } from "lucide-react"
 
 import { AuthorAvatar } from "@/components/journal/AuthorAvatar"
@@ -21,9 +22,12 @@ import { journalCategoryName } from "@/lib/journal/categoryName"
 const BASE_URL = "https://www.almrzoq.academy"
 
 
-/** Only a live article is readable; a scheduled one must 404 until its date. */
-async function getPublishedArticle(slug: string) {
-  return db.article.findFirst({
+/**
+ * Only a live article is readable; a scheduled one must 404 until its date.
+ * cache() shares one lookup between generateMetadata and the page.
+ */
+const getPublishedArticle = cache(async (slug: string) =>
+  db.article.findFirst({
     where: { slug: decodeURIComponent(slug), ...liveArticleWhere() },
     include: {
       author: true,
@@ -31,7 +35,7 @@ async function getPublishedArticle(slug: string) {
       resources: { orderBy: { position: "asc" } },
     },
   })
-}
+)
 
 export async function generateMetadata({
   params,
@@ -118,7 +122,7 @@ export default async function ArticlePage({
             own cream colour — overriding it to grey made it unreadable. */}
         <div className="mb-6 flex items-center justify-between gap-3">
           <Button asChild variant="ghost" size="sm" className="rounded-full px-3.5">
-            <Link href="/journal">
+            <Link prefetch={false} href="/journal">
               <ArrowLeft className="me-1.5 h-4 w-4 rtl:rotate-180" />
               {t.journal.allArticles}
             </Link>
@@ -139,13 +143,13 @@ export default async function ArticlePage({
 
         {/* Byline */}
         <div className="mt-5 flex flex-wrap items-center gap-3 border-y border-beige py-4">
-          <Link href={`/journal/authors/${author.id}`} className="shrink-0 rounded-full" tabIndex={-1} aria-hidden>
+          <Link prefetch={false} href={`/journal/authors/${author.id}`} className="shrink-0 rounded-full" tabIndex={-1} aria-hidden>
             <AuthorAvatar name={author.displayName} avatarUrl={author.avatarUrl} size={44} />
           </Link>
 
           <div className="min-w-0 flex-1">
             <p className="font-semibold text-foreground">
-              <Link
+              <Link prefetch={false}
                 {...langAttrs(author.displayName)}
                 href={`/journal/authors/${author.id}`}
                 className="hover:text-clay hover:underline"
@@ -154,7 +158,7 @@ export default async function ArticlePage({
               </Link>
               {author.teacherId && (
                 <Badge asChild variant="sage" className="hide-in-app ms-2 text-[10px] hover:bg-sage-deep">
-                  <Link href={`/masters/${author.teacherId}`}>{t.journal.academyMaster}</Link>
+                  <Link prefetch={false} href={`/masters/${author.teacherId}`}>{t.journal.academyMaster}</Link>
                 </Badge>
               )}
             </p>

@@ -1,3 +1,4 @@
+import { cache } from "react"
 import { db } from "@/lib/db"
 import { liveArticleWhere } from "@/lib/journal/published"
 
@@ -44,8 +45,9 @@ export async function getJournalAuthors(): Promise<JournalAuthorCard[]> {
 /**
  * One author's public profile, or null when they don't exist or have nothing
  * live yet — a profile is only public once there is something on it.
+ * cache() shares one lookup between generateMetadata and the page.
  */
-export async function getJournalAuthor(authorId: string) {
+export const getJournalAuthor = cache(async (authorId: string) => {
   const author = await db.editorProfile.findFirst({
     where: { id: authorId, articles: { some: liveArticleWhere() } },
     select: {
@@ -62,4 +64,4 @@ export async function getJournalAuthor(authorId: string) {
     },
   })
   return author
-}
+})

@@ -35,7 +35,7 @@ export default async function JournalAuthorsPage() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 md:py-10">
       <Button asChild variant="ghost" size="sm" className="-ms-3 mb-4">
-        <Link href="/journal">
+        <Link prefetch={false} href="/journal">
           <ArrowLeft className="me-1.5 h-4 w-4 rtl:rotate-180" />
           {t.journal.allArticles}
         </Link>
@@ -56,7 +56,7 @@ export default async function JournalAuthorsPage() {
           {authors.map((author, index) => (
             <li key={author.id}>
               <Reveal delay={(index % 3) * 80} className="h-full">
-                <Link
+                <Link prefetch={false}
                   href={`/journal/authors/${author.id}`}
                   className="group relative flex h-full flex-col items-center overflow-hidden rounded-2xl border border-beige bg-card px-5 pb-6 pt-8 text-center transition-all hover:-translate-y-0.5 hover:border-clay/30 hover:shadow-md"
                 >

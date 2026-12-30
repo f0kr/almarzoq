@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { revalidateCatalog } from "@/lib/catalog";
 import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
 
@@ -56,6 +57,7 @@ export async function PATCH(
 
 
 
+        revalidateCatalog()
         return NextResponse.json(unpublishedChapter)
 
     }catch(error){

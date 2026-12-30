@@ -206,7 +206,7 @@ export default async function CourseLandingPage({
       {/* Self-contained top bar — this route sits outside the dashboard chrome. */}
       <header className="sticky top-0 z-40 border-b border-border bg-card/80 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <Link href="/" className="flex items-center gap-2">
+          <Link prefetch={false} href="/" className="flex items-center gap-2">
             <Image src="/logo-symbol.png" alt="Almrzoq Academy" width={32} height={32} className="h-8 w-8" />
             {locale === "ar" ? (
               <span className="font-serif text-sm font-semibold text-foreground">{t.meta.siteName}</span>
@@ -215,7 +215,7 @@ export default async function CourseLandingPage({
             )}
           </Link>
           <Button asChild variant="ghost" size="sm">
-            <Link href="/">
+            <Link prefetch={false} href="/">
               <ArrowLeft className="me-1.5 h-4 w-4 rtl:rotate-180" />
               {t.course.browseCourses}
             </Link>
@@ -244,7 +244,7 @@ export default async function CourseLandingPage({
                 <span>{t.course.taughtBy}</span>
                 {course.teachers.map((teacher, i) => (
                   <span key={teacher.id} {...langAttrs(teacher.name)} className="font-medium text-foreground">
-                    <Link href={`/masters/${teacher.id}`} className="hover:text-primary hover:underline">
+                    <Link prefetch={false} href={`/masters/${teacher.id}`} className="hover:text-primary hover:underline">
                       {teacher.name}
                     </Link>
                     {i < course.teachers.length - 1 ? t.common.listSeparator.trim() : ""}
@@ -293,7 +293,7 @@ export default async function CourseLandingPage({
                   />
                   {/* Students instinctively click the cover, so make that work. */}
                   {playChapter && (
-                    <Link
+                    <Link prefetch={false}
                       href={`/courses/${course.id}/chapters/${playChapter.id}`}
                       aria-label={`${hasAccess ? ctaLabel : t.course.watchFreePreviewLesson}: ${playChapter.title}`}
                       className="group absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-ink/30 transition-colors hover:bg-ink/45 focus-visible:ring-4 focus-visible:ring-clay/70 focus-visible:outline-none"
@@ -336,7 +336,7 @@ export default async function CourseLandingPage({
                 {hasAccess && playChapter ? (
                   <div className="space-y-2">
                     <Button asChild size="lg" variant="soft" className="h-12 w-full text-base">
-                      <Link href={`/courses/${course.id}/chapters/${playChapter.id}`}>
+                      <Link prefetch={false} href={`/courses/${course.id}/chapters/${playChapter.id}`}>
                         <Play className="h-4 w-4 fill-current" />
                         {ctaLabel}
                         <ChevronRight className="h-4 w-4 rtl:rotate-180" />
@@ -448,7 +448,7 @@ export default async function CourseLandingPage({
                     return (
                       <li key={chapter.id}>
                         {canView ? (
-                          <Link
+                          <Link prefetch={false}
                             href={`/courses/${course.id}/chapters/${chapter.id}`}
                             className="block transition-colors hover:bg-paper"
                           >
@@ -475,7 +475,7 @@ export default async function CourseLandingPage({
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               {course.teachers.map((teacher) => (
-                <Link
+                <Link prefetch={false}
                   key={teacher.id}
                   href={`/masters/${teacher.id}`}
                   className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-all hover:-translate-y-0.5 hover:shadow-md"
@@ -509,7 +509,7 @@ export default async function CourseLandingPage({
       <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         {hasAccess && playChapter ? (
           <Button asChild size="lg" variant="soft" className="h-12 w-full text-base">
-            <Link href={`/courses/${course.id}/chapters/${playChapter.id}`}>
+            <Link prefetch={false} href={`/courses/${course.id}/chapters/${playChapter.id}`}>
               <Play className="h-4 w-4 fill-current" />
               {ctaLabel}
               <ChevronRight className="h-4 w-4 rtl:rotate-180" />

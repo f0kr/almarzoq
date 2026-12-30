@@ -108,14 +108,14 @@ export default async function JournalAuthorPage({ params }: Props) {
 
       <div className="mb-4 flex items-center justify-between gap-2">
         <Button asChild variant="ghost" size="sm" className="-ms-3">
-          <Link href="/journal/authors">
+          <Link prefetch={false} href="/journal/authors">
             <ArrowLeft className="me-1.5 h-4 w-4 rtl:rotate-180" />
             {a.allAuthors}
           </Link>
         </Button>
         {canEdit && (
           <Button asChild variant="outline" size="sm">
-            <Link href={editHref}>
+            <Link prefetch={false} href={editHref}>
               <UserRoundPen className="me-1.5 h-4 w-4" />
               {t.journalProfile.editProfile}
             </Link>
@@ -153,7 +153,7 @@ export default async function JournalAuthorPage({ params }: Props) {
             {(socials.length > 0 || author.teacherId) && (
               <div className="flex flex-wrap gap-2">
                 {author.teacherId && (
-                  <Link
+                  <Link prefetch={false}
                     href={`/masters/${author.teacherId}`}
                     className="hide-in-app flex items-center gap-2 rounded-full border border-sage bg-sage-pale px-3 py-1.5 text-xs font-semibold text-sage-deep transition hover:bg-sage hover:text-sage-pale"
                   >

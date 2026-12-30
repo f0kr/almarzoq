@@ -47,7 +47,7 @@ export default function Sidebar({ onRouteClick }: { onRouteClick?: () => void })
                     </Link>
                   </div>
          </div>
-         <Link
+         <Link prefetch={false}
             href="/privacy"
             onClick={onRouteClick}
             className="mb-5 text-center text-xs text-muted-foreground transition-colors hover:text-primary"

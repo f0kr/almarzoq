@@ -15,6 +15,11 @@ export const en = {
       "Structured online courses in drawing, painting and digital art — taught by working professional artists. Learn at your own pace and build a portfolio you are proud of.",
   },
 
+  errorPage: {
+    title: "This page didn't load",
+    body: "Something went wrong on our side. Please try again in a moment.",
+    retry: "Try again",
+  },
   common: {
     language: "Language",
     loading: "Loading...",

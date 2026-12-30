@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
-import { getCache } from "@vercel/functions"
 import { ImageResponse } from "next/og"
 import { db } from "@/lib/db"
+import { readCachedPng, writeCachedPng } from "@/lib/ogCache"
 import { hasArabic } from "@/lib/lang"
 import { bindArabicRuns, muxThumbnailUrl, truncate, wrapTitle } from "@/lib/og"
 
@@ -27,39 +27,12 @@ const CLAY = "#9c6349"
 
 const FONT_DIR = join(process.cwd(), "assets", "fonts")
 
-// Rendering the card in satori is where this route spends its CPU (~1.4s a
-// render). The CDN already caches the response, but only per region and only
-// until the next deploy purges it, so most traffic — link-preview crawlers
-// hitting a fresh deploy or a new region — still rendered from scratch. The
-// Runtime Cache survives deploys, so the PNG is rendered once per chapter
-// version. The key carries updatedAt, so an edited chapter never serves the
-// old card. On Hobby the cache is shared by every project on the team, hence
-// the app prefix; bump CACHE_VERSION when the card's design changes.
+// Bump when the card's design changes. The key carries updatedAt, so an edited
+// chapter never serves the old card (see lib/ogCache.ts).
 const CACHE_VERSION = "v1"
-const CACHE_TTL = 60 * 60 * 24 * 30
 
 function cacheKey(chapterId: string, updatedAt: Date) {
   return `almarzoq:og-chapter:${CACHE_VERSION}:${chapterId}:${updatedAt.getTime()}`
-}
-
-async function readCachedPng(key: string) {
-  try {
-    const hit = await getCache().get(key)
-    return typeof hit === "string" ? Buffer.from(hit, "base64") : null
-  } catch {
-    return null
-  }
-}
-
-async function writeCachedPng(key: string, chapterId: string, png: Buffer) {
-  try {
-    await getCache().set(key, png.toString("base64"), {
-      ttl: CACHE_TTL,
-      tags: [`og-chapter-${chapterId}`],
-    })
-  } catch {
-    // A cache write failure only costs the next request a re-render.
-  }
 }
 
 // Read once per lambda instance rather than per request.
@@ -334,7 +307,7 @@ export async function GET(
   )
 
   const png = Buffer.from(await image.arrayBuffer())
-  await writeCachedPng(key, chapterId, png)
+  await writeCachedPng(key, `og-chapter-${chapterId}`, png)
 
   return pngResponse(new Uint8Array(png), "miss")
 }

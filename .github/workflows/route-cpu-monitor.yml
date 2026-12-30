@@ -1,4 +1,6 @@
-# Samples per-route Active CPU of the production deployment from Vercel metrics.
+# Samples per-route Active CPU from Vercel metrics, for almarzoq and
+# academy-staging (both count towards the same team limit). Middleware CPU is a
+# separate metric, so it is queried separately and merged into the same rows.
 # The project is on Vercel Hobby, where metrics only reach back 30 minutes, so
 # each sample covers the last 27 minutes as per-minute rows.
 #
@@ -22,11 +24,12 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  STOP_AFTER: "2026-12-30T23:59:00Z"
+  STOP_AFTER: "2027-01-13T23:59:00Z"
   RUN_MINUTES: "330"
   EVERY_MINUTES: "25"
   VERCEL_ORG_ID: team_nIOUlgL87jxtuzbBiGDMfHxH
-  VERCEL_PROJECT_ID: prj_y9qfC8tWT0A4l7w5Tw4Uzfq88JIr
+  # almarzoq, academy-staging
+  PROJECT_IDS: '["prj_y9qfC8tWT0A4l7w5Tw4Uzfq88JIr", "prj_HXaR5c4T3eyo7u42n432mdpAu3dg"]'
 
 jobs:
   sample:
@@ -53,30 +56,37 @@ jobs:
           stop=$(date -u -d "$STOP_AFTER" +%s)
           [ "$stop" -lt "$deadline" ] && deadline=$stop
 
-          sample() {
-            start=$(date -u -d '-27 min' +%Y-%m-%dT%H:%M:00Z)
-            end=$(date -u -d '-1 min' +%Y-%m-%dT%H:%M:00Z)
+          # $1: function or middleware
+          query() {
             cat > query.json <<EOF
           {
             "metrics": {
-              "cpu": { "metric": "vercel.function_invocation.function_cpu_time_ms", "aggregation": "sum" },
-              "n":   { "metric": "vercel.function_invocation.count", "aggregation": "count" },
-              "p95": { "metric": "vercel.function_invocation.function_cpu_time_ms", "aggregation": "p95" }
+              "cpu": { "metric": "vercel.$1_invocation.function_cpu_time_ms", "aggregation": "sum" },
+              "n":   { "metric": "vercel.$1_invocation.count", "aggregation": "count" },
+              "p95": { "metric": "vercel.$1_invocation.function_cpu_time_ms", "aggregation": "p95" }
             },
             "outputs": ["cpu", "n", "p95"],
-            "groupBy": ["route"],
-            "filter": "environment:production",
+            "groupBy": ["projectName", "environment", "route"],
             "bucketSeconds": 60,
             "timeRange": { "start": "$start", "end": "$end" },
-            "scope": { "ownerId": "$VERCEL_ORG_ID", "projectIds": ["$VERCEL_PROJECT_ID"] }
+            "scope": { "ownerId": "$VERCEL_ORG_ID", "projectIds": $PROJECT_IDS }
           }
           EOF
-            vercel metrics --data - --json --token "$VERCEL_TOKEN" < query.json > response.json || return 1
-            # Keep only the per-minute rows; report the API error if there is one.
-            jq -e --arg s "$start" --arg e "$end" \
-              '{start: $s, end: $e, rows: [.data[] | select((.n // 0) > 0)]}' response.json \
-              > "out/route-cpu-$(date -u +%Y%m%dT%H%M).json" \
-              || { jq '.error // .' response.json; return 1; }
+            vercel metrics --data - --json --token "$VERCEL_TOKEN" < query.json > "$1.json" || return 1
+            jq -e '.data | type == "array"' "$1.json" > /dev/null \
+              || { jq '.error // .' "$1.json"; return 1; }
+          }
+
+          sample() {
+            start=$(date -u -d '-27 min' +%Y-%m-%dT%H:%M:00Z)
+            end=$(date -u -d '-1 min' +%Y-%m-%dT%H:%M:00Z)
+            query function || return 1
+            query middleware || return 1
+            # Keep only the per-minute rows.
+            jq -s --arg s "$start" --arg e "$end" \
+              '{start: $s, end: $e, rows: [.[].data[] | select((.n // 0) > 0)]}' \
+              function.json middleware.json \
+              > "out/route-cpu-$(date -u +%Y%m%dT%H%M).json"
           }
 
           ok=0; failed=0
@@ -97,6 +107,6 @@ jobs:
         with:
           name: route-cpu-${{ github.run_id }}
           path: out/
-          # Long enough to summarize after the period ends on Dec 30.
+          # Long enough to summarize after the period ends on Jan 13.
           retention-days: 30
           if-no-files-found: ignore
