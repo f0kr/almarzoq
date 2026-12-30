@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { ImageResponse } from "next/og"
 import { db } from "@/lib/db"
+import { readCachedPng, writeCachedPng } from "@/lib/ogCache"
 import { liveArticleWhere } from "@/lib/journal/published"
 import { hasArabic } from "@/lib/lang"
 import { bindRtlLine } from "@/lib/og"
@@ -37,6 +39,19 @@ const INK = "#272727"
 const GREY = "#4a4a4c"
 const CLAY = "#9c6349"
 const CLAY_TINT = "#f4ece6"
+
+// Bump when the card's design changes.
+const CACHE_VERSION = "v1"
+
+/**
+ * Keyed by everything the card draws rather than by updatedAt, so a new author
+ * name or category label gets a new card, and a save that changes none of it
+ * doesn't.
+ */
+function cacheKey(id: string, drawn: unknown) {
+  const hash = createHash("sha256").update(JSON.stringify(drawn)).digest("hex").slice(0, 32)
+  return `almarzoq:og-journal:${CACHE_VERSION}:${id}:${hash}`
+}
 
 const FONT_DIR = join(process.cwd(), "assets", "fonts")
 
@@ -189,6 +204,27 @@ export async function GET(
 
   // Unpublished articles have no shareable card — the same rule the page uses.
   if (!article) return new Response("Not found", { status: 404 })
+
+  // `v` pins the URL to updatedAt, so a hit carrying one can be cached hard —
+  // any edit mints a different URL.
+  const versioned =
+    new URL(request.url).searchParams.get("v") === article.updatedAt.getTime().toString(36)
+
+  const pngResponse = (png: Buffer, cache: "hit" | "miss") =>
+    new Response(new Uint8Array(png), {
+      headers: {
+        "content-type": "image/png",
+        "cache-control": versioned
+          ? "public, max-age=31536000, immutable"
+          : "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+        "x-og-cache": cache,
+      },
+    })
+
+  const { id, updatedAt: _updatedAt, ...drawn } = article
+  const key = cacheKey(id, drawn)
+  const cached = await readCachedPng(key)
+  if (cached) return pngResponse(cached, "hit")
 
   const [fonts, measure, logo, cover, avatar] = await Promise.all([
     loadFonts(),
@@ -484,17 +520,11 @@ export async function GET(
     { width: WIDTH, height: HEIGHT, fonts }
   )
 
-  // `v` pins the URL to updatedAt, so a hit carrying one can be cached hard —
-  // any edit mints a different URL.
-  const versioned =
-    new URL(request.url).searchParams.get("v") === article.updatedAt.getTime().toString(36)
+  const png = Buffer.from(await image.arrayBuffer())
+  // A cover or avatar that failed to load this once must not be left off the
+  // card for a month, so only complete cards are kept.
+  const complete = (!article.coverUrl || cover) && (!article.author.avatarUrl || avatar)
+  if (complete) await writeCachedPng(key, `og-journal-${id}`, png)
 
-  return new Response(image.body, {
-    headers: {
-      "content-type": "image/png",
-      "cache-control": versioned
-        ? "public, max-age=31536000, immutable"
-        : "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
-    },
-  })
+  return pngResponse(png, "miss")
 }

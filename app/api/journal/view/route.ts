@@ -40,10 +40,10 @@ export async function POST(req: Request) {
     try {
       await db.$transaction([
         db.articleView.create({ data: { articleId, visitorKey: visitorKey(req) } }),
-        db.article.update({
-          where: { id: articleId },
-          data: { viewCount: { increment: 1 } },
-        }),
+        // Raw SQL because db.article.update would also bump updatedAt. A view
+        // is not an edit: updatedAt versions the story card's URL and feeds
+        // the page's dateModified, so every view used to force a new card.
+        db.$executeRaw`UPDATE "Article" SET "viewCount" = "viewCount" + 1 WHERE "id" = ${articleId}`,
       ])
       return NextResponse.json({ counted: true })
     } catch (error) {

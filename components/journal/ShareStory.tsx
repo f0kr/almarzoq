@@ -1,7 +1,7 @@
 "use client"
 
 import { Check, Loader2, Share2 } from "lucide-react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import toast from "react-hot-toast"
 
 import { Button } from "@/components/ui/button"
@@ -43,11 +43,12 @@ function legacyCopy(text: string) {
  * between kills it. The card is rendered on demand by /api/og/journal and is
  * ~1.4 MB, which routinely takes longer than that window — so:
  *
- * - The card starts downloading when the button scrolls into view, so it is
- *   usually in memory before the reader taps.
- * - A tap that still beats the download never calls navigator.share (it would
- *   only fail with NotAllowedError). The button says it is preparing, then
- *   "Ready — tap to share"; the second tap opens the sheet instantly.
+ * - The card is fetched only when the reader presses the button. Drawing one
+ *   costs ~3 s of server CPU, and fetching it on scroll spent that on readers
+ *   who never shared.
+ * - A tap that beats the download never calls navigator.share (it would only
+ *   fail with NotAllowedError). The button says it is preparing, then "Ready —
+ *   tap to share"; the second tap opens the sheet instantly.
  * - The clipboard write happens only after the sheet has opened — a clipboard
  *   write beforehand consumes the activation outright.
  */
@@ -62,7 +63,6 @@ export function ShareStory({ title, storyUrl, shortPath }: ShareStoryProps) {
   const [cardState, setCardState] = useState<CardState>("idle")
   /** The reader tapped before the card arrived; the label tells them to tap again. */
   const [waitedForCard, setWaitedForCard] = useState(false)
-  const buttonRef = useRef<HTMLButtonElement>(null)
 
   // The short link, not location.href: the page URL percent-encodes its
   // Arabic slug into a wall of %D8%… characters.
@@ -98,28 +98,6 @@ export function ShareStory({ title, storyUrl, shortPath }: ShareStoryProps) {
       // Reported if and when the reader taps; a background miss stays quiet.
     })
   }, [fetchCard])
-
-  // Fetch once the button is close to the viewport rather than on page load:
-  // readers who never reach the share row don't pay for a 1.4 MB image.
-  useEffect(() => {
-    const button = buttonRef.current
-    if (!button) return
-    if (typeof IntersectionObserver === "undefined") {
-      prefetch()
-      return
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          prefetch()
-          observer.disconnect()
-        }
-      },
-      { rootMargin: "200px" }
-    )
-    observer.observe(button)
-    return () => observer.disconnect()
-  }, [prefetch])
 
   const copyLink = async () => {
     try {
@@ -219,9 +197,9 @@ export function ShareStory({ title, storyUrl, shortPath }: ShareStoryProps) {
 
   return (
     <Button
-      ref={buttonRef}
       variant="soft"
-      // Still useful when the observer hasn't fired (e.g. keyboard users).
+      // A head start of a moment on the click, without spending a render on
+      // readers who only scroll past.
       onPointerDown={prefetch}
       onFocus={prefetch}
       onClick={share}
