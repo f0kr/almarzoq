@@ -118,7 +118,7 @@ const master = await db.teacher.findUnique({
   if (!master) {
     return (
       <div className="p-6">
-        <Link href="/masters" className="mb-6 flex items-center text-sm text-muted-foreground hover:text-foreground">
+        <Link prefetch={false} href="/masters" className="mb-6 flex items-center text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="me-2 h-4 w-4 rtl:rotate-180" />
           {t.masterProfile.backToMasters}
         </Link>
@@ -193,7 +193,7 @@ const master = await db.teacher.findUnique({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <div className="relative mx-auto max-w-5xl px-4 py-10 space-y-8">
-        <Link href="/masters" className="flex items-center text-sm text-muted-foreground hover:text-foreground">
+        <Link prefetch={false} href="/masters" className="flex items-center text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="me-2 h-4 w-4 rtl:rotate-180" />
           {t.masterProfile.backToMasters}
         </Link>
@@ -244,7 +244,7 @@ const master = await db.teacher.findUnique({
               {(master.socialLinks.length > 0 || master.editor) && (
                 <div className="flex flex-wrap gap-2">
                   {master.editor && (
-                    <Link
+                    <Link prefetch={false}
                       href={`/journal/authors/${master.editor.id}`}
                       className="flex items-center gap-2 rounded-full border border-clay/40 bg-clay-tint px-3 py-1.5 text-xs font-semibold text-clay transition hover:bg-clay hover:text-clay-tint"
                     >
@@ -296,7 +296,7 @@ const master = await db.teacher.findUnique({
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
                   {master.courses.map((course) => (
-                    <Link
+                    <Link prefetch={false}
                       key={course.id}
                       href={`/courses/${course.id}`}
                       className="group rounded-2xl border border-border bg-card p-2.5 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(39,39,39,0.10)]"

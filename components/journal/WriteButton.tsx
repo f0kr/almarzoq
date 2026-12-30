@@ -19,7 +19,7 @@ export function WriteButton() {
 
   return (
     <Button asChild variant="soft" size="sm">
-      <Link href="/journal/submit">
+      <Link prefetch={false} href="/journal/submit">
         <PenLine className="me-1.5 h-4 w-4" />
         {t.journal.write}
       </Link>

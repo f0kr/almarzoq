@@ -103,7 +103,7 @@ export default async function MastersPage({
                 type="button"
                 className="absolute end-2 top-1/2 h-7 -translate-y-1/2 rounded-full px-3 text-xs"
               >
-                <Link href="/masters">{t.masters.clear}</Link>
+                <Link prefetch={false} href="/masters">{t.masters.clear}</Link>
               </Button>
             )}
           </div>
@@ -133,7 +133,7 @@ export default async function MastersPage({
 
               return (
                 <Reveal key={master.id} delay={(index % 3) * 80}>
-                <Link href={`/masters/${master.id}`} className="group block">
+                <Link prefetch={false} href={`/masters/${master.id}`} className="group block">
                   <Card className="relative w-full overflow-hidden rounded-2xl border-border bg-card px-6 py-5 transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg">
                     <div className="absolute start-0 top-0 h-full w-1 bg-gradient-to-b from-tan to-clay" aria-hidden />
                     <span className="absolute end-5 top-1/2 -translate-y-1/2 text-primary text-xl transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1" aria-hidden>{t.common.arrow}</span>

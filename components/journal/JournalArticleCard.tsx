@@ -52,7 +52,7 @@ export async function JournalArticleCard({
           {...langAttrs(article.title)}
           className="bidi-plaintext wrap-break-word font-serif text-lg font-semibold leading-snug text-foreground group-hover:text-clay"
         >
-          <Link
+          <Link prefetch={false}
             href={`/journal/${article.slug}`}
             className="outline-none after:absolute after:inset-0 after:content-['']"
           >
@@ -73,7 +73,7 @@ export async function JournalArticleCard({
         <div className="mt-4 flex items-center gap-2 border-t border-beige pt-3">
           {showAuthor ? (
             <span className="min-w-0 flex-1">
-              <Link
+              <Link prefetch={false}
                 href={`/journal/authors/${article.author.id}`}
                 className="relative z-10 inline-flex max-w-full items-center gap-2 rounded-full pe-1 hover:text-clay focus-visible:outline-2 focus-visible:outline-clay"
               >

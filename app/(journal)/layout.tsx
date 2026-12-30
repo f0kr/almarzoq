@@ -26,7 +26,7 @@ export default async function JournalLayout({ children }: { children: React.Reac
       <script dangerouslySetInnerHTML={{ __html: IN_APP_SCRIPT }} />
       <header className="sticky top-0 z-40 border-b border-border bg-card/80 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <Link href="/" className="inert-in-app flex items-center gap-2">
+          <Link prefetch={false} href="/" className="inert-in-app flex items-center gap-2">
             <Image
               src="/logo-symbol.png"
               alt={t.meta.siteName}
@@ -48,7 +48,7 @@ export default async function JournalLayout({ children }: { children: React.Reac
           <div className="flex items-center gap-1">
             <LanguageSwitch className="me-1" />
             <Button asChild variant="ghost" size="sm" className="hide-in-app">
-              <Link href="/">
+              <Link prefetch={false} href="/">
                 <ArrowLeft className="me-1.5 h-4 w-4 rtl:rotate-180" />
                 <span className="hidden sm:inline">{t.journal.academy}</span>
               </Link>

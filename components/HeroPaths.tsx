@@ -90,7 +90,7 @@ function Panel({ seam, kind, href, icon: Icon, title, description, cta, arrow }:
   const image = PANEL_IMAGES[kind]
 
   return (
-    <Link
+    <Link prefetch={false}
       href={href}
       className={cn(
         "group relative isolate flex min-h-[13.5rem] flex-col items-center justify-center gap-2 overflow-hidden py-6 text-center text-cream outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-cream/70 sm:min-h-[17rem] sm:gap-3",

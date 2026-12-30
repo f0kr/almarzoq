@@ -7,7 +7,7 @@ export default async function CourseNavbar(){
   const { t } = await getI18n()
   return(
     <div className="p-4 border-b border-sidebar-border h-full flex items-center gap-3 bg-sidebar shadow-sm">
-        <Link
+        <Link prefetch={false}
           href="/"
           className="flex items-center gap-2 text-grey hover:text-primary transition"
         >

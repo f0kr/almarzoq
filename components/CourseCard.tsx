@@ -32,7 +32,7 @@ export const CourseCard = ({
     const { t, locale } = useI18n()
     const masterLabel = masters.length ? masters.map((m) => m.name).join(t.common.listSeparator) : t.courseCard.unknownMaster
     return(
-        <Link href={`/courses/${id}`}>
+        <Link prefetch={false} href={`/courses/${id}`}>
             <div className="group h-full bg-card border border-border rounded-2xl p-3 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(39,39,39,0.10)]">
                 <div className="relative w-full aspect-[16/10] rounded-xl overflow-hidden">
                    <span className="absolute z-10 top-2.5 start-2.5 bg-background/90 backdrop-blur-sm text-foreground text-[11px] font-semibold px-2.5 py-1 rounded-full">

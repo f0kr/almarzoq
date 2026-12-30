@@ -84,13 +84,13 @@ export default async function JournalPage({
 
       <div className="mt-5 flex flex-wrap justify-end gap-2">
         <Button asChild variant="outline">
-          <Link href="/journal/authors">
+          <Link prefetch={false} href="/journal/authors">
             <Users className="me-1.5 h-4 w-4" />
             {t.journalAuthors.meetAuthors}
           </Link>
         </Button>
         <Button asChild variant="soft">
-          <Link href="/journal/submit">
+          <Link prefetch={false} href="/journal/submit">
             <PenLine className="me-1.5 h-4 w-4" />
             {t.journal.writeArticle}
           </Link>
