@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { revalidateCatalog } from "@/lib/catalog";
 import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import Mux from "@mux/mux-node"
@@ -111,6 +112,7 @@ export async function DELETE(
             })
         }
 
+        revalidateCatalog()
         return NextResponse.json(deletedChapter)
 
     }catch (error){

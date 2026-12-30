@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { getCategories } from "@/lib/catalog";
 import Categories from "./_components/Categories";
 import { getCourses } from "@/actions/getCourses";
 import { auth } from "@/lib/auth";
@@ -24,16 +24,11 @@ export default async function SearchPage({
   const sp = await searchParams
   const { t } = await getI18n()
 
-    const categories = await db.category.findMany({
-        orderBy: {
-            name: "asc"
-        }
-    })
+  const [categories, courses] = await Promise.all([
+    getCategories(),
+    getCourses({ userId, ...sp }),
+  ])
 
-    const courses = await getCourses({
-      userId,
-      ...sp
-    })
     return (
       <>
       {!userId ? (

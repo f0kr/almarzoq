@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { revalidateCatalog } from "@/lib/catalog";
 import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import Mux from "@mux/mux-node"
@@ -80,6 +81,7 @@ for (const chapter of course.chapters){
         }
     })
 
+    revalidateCatalog()
     return NextResponse.json(deletedCourse)
 
    }catch(error){
@@ -119,6 +121,7 @@ export async function PATCH(req:Request, {
             },
              data
         })
+        revalidateCatalog()
         return NextResponse.json(course)
 
     }catch (error) {

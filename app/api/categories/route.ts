@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { revalidateCatalog } from "@/lib/catalog";
 import { isTeacher } from "@/lib/teacher";
 import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
@@ -22,6 +23,7 @@ export async function POST(
         })
 
 
+        revalidateCatalog()
         return NextResponse.json(attachments, { status: 201 });
 
     }catch (error) {

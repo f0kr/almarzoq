@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getPublishedCourses } from "@/lib/catalog";
 import { Category, Course } from "@prisma/client";
 import Fuse from "fuse.js";
 import { getProgress } from "./getProgress";
@@ -24,42 +25,19 @@ export async function getCourses({
  free
 }: GetCourses): Promise<CourseWithProgressWithCategory[]>{
 try{
-const allCourses = await db.course.findMany({
-    where: {
-        isPublished: true,
-        categoryId,
-        ...(free ? 
-               {
-             price: 0 
-        } : {}),
-    },
-    include: {
-        category: true,
-        chapters: {
-            where: {
-                isPublished: true
-            },
-            select: {
-                id: true
-            }
-        },
-        teachers: {
-            select: {
-                id: true,
-                name: true,
-                profileUrl: true
-            }
-        },
-        purchases: {
-            where: {
-                userId: userId || ""
-            }
-        }
-    },
-    orderBy: {
-        createdAt: "desc"
-    }
-})
+const [published, purchases] = await Promise.all([
+    getPublishedCourses(),
+    userId
+        ? db.purchase.findMany({ where: { userId }, select: { courseId: true } })
+        : [],
+])
+const purchasedIds = new Set(purchases.map((purchase) => purchase.courseId))
+
+const allCourses = published.filter(
+    (course) =>
+        (!categoryId || course.categoryId === categoryId) &&
+        (!free || course.price === 0)
+)
 
     // Fuzzy search over course titles AND teacher names: typo-tolerant,
     // case-insensitive, and script-agnostic (works for Arabic and Latin
@@ -80,7 +58,7 @@ const allCourses = await db.course.findMany({
 
     const coursesWithProgress: CourseWithProgressWithCategory[] = await Promise.all(
        courses.map(async course => {
-        if(course.purchases.length === 0){
+        if(!purchasedIds.has(course.id)){
             return{
                 ...course,
                 progress: null

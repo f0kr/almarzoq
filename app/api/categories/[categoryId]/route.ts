@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { revalidateCatalog } from "@/lib/catalog";
 import { isTeacher } from "@/lib/teacher";
 import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
@@ -37,6 +38,7 @@ export async function DELETE(
             if (key) await utapi.deleteFiles(key);
         }
 
+        revalidateCatalog()
         return NextResponse.json(category, {
             status: 200
         })
@@ -70,6 +72,7 @@ export async function PATCH(req:Request, {
                  ...values
              }
         })
+        revalidateCatalog()
         return NextResponse.json(category)
 
     }catch (error) {
